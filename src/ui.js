@@ -20,7 +20,16 @@
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
     sound: '<path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 9a4.2 4.2 0 010 6M19 6.5a8 8 0 010 11"/>',
     vibe: '<rect x="8" y="3.5" width="8" height="17" rx="2.5"/><path d="M4 8v8M20 8v8"/>',
-    menu: '<path d="M4 12l8-7 8 7"/><path d="M6 10.5V20h12v-9.5"/>'
+    menu: '<path d="M4 12l8-7 8 7"/><path d="M6 10.5V20h12v-9.5"/>',
+    share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
+    outfits: '<path d="M9 4l3 2 3-2 5 4-2.5 3L16 10v10H8V10l-1.5 1L4 8z"/>',
+    editor: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+    daily: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   function iconSvg(name, size) {
     var s = size ? ' width="' + size + '" height="' + size + '"' : '';
@@ -34,7 +43,7 @@
 
   var el = {}, toastTimer = null, current = null, screen = null, h = {};
   var viewWorld = 0, resetArmed = false, resetTimer = null;
-  var PARENT = { Worlds: 'Menu', Levels: 'Worlds', Settings: 'Menu' };
+  var PARENT = { Worlds: 'Menu', Levels: 'Worlds', Settings: 'Menu' }, HOOKS = {};
   var SCREENS = ['Menu', 'Worlds', 'Levels', 'Settings'];
 
   function $(id) { return document.getElementById(id); }
@@ -70,9 +79,10 @@
     if (FW.Scenery && FW.Scenery.islet) FW.Scenery.islet(ctx, world, w / 2, hh * 0.38, Math.min(w * 0.9, hh * 1.7), 0, FW.Scenery.bgAt(world, 0.5));
     return ctx;
   }
-  function drawHeroOn(ctx, cx, cy, size, mood) {
+  function drawHeroOn(ctx, cx, cy, size, mood, outfit, kind) {
     var R = FW.Renderer;
-    if (R && R.drawHero) { R.drawHero(ctx, cx, cy, size, mood); return; }
+    if (outfit === undefined) outfit = FW.Outfits ? FW.Outfits.current() : null;
+    if (R && R.drawHero) { R.drawHero(ctx, cx, cy, size, mood, outfit, kind); return; }
     var r = size * 0.32;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx + r * 0.2, cy + r * 1.05, r * 0.9, r * 0.3, 0, 0, 6.2832); ctx.fill();
@@ -82,11 +92,38 @@
     ctx.restore();
   }
 
+  // границы героя относительно центра тела: из Renderer.heroBounds, а без неё - запас 25% сверху (колпак, корона, звезда)
+  function heroSpan(size, outfit, kind) {
+    var R = FW.Renderer;
+    if (R && R.heroBounds) {
+      try {
+        var b = R.heroBounds(size, outfit, kind);
+        if (b && isFinite(b.top) && isFinite(b.bottom)) return { top: -Math.abs(b.top), bottom: Math.abs(b.bottom) };
+      } catch (e) { /* запасной вариант */ }
+    }
+    return { top: -size * 0.5 * 1.25, bottom: size * 0.5 };
+  }
+  function curOutfit(outfit) { return outfit === undefined ? (FW.Outfits ? FW.Outfits.current() : null) : outfit; }
+  // герой целиком (с нарядом) по центру области [areaTop, areaTop + areaH]; при нехватке места уменьшается
+  function drawHeroFit(ctx, cx, areaTop, areaH, size, mood, outfit, kind) {
+    outfit = curOutfit(outfit);
+    var b = heroSpan(size, outfit, kind), span = b.bottom - b.top;
+    if (span > areaH - 2) { size = size * (areaH - 2) / span; b = heroSpan(size, outfit, kind); }
+    drawHeroOn(ctx, cx, areaTop + areaH / 2 - (b.top + b.bottom) / 2, size, mood, outfit, kind);
+  }
+  // герой на заданной точке (остров): сверху должен остаться зазор, иначе уменьшаем
+  function drawHeroSafe(ctx, x, y, size, mood, outfit, kind) {
+    outfit = curOutfit(outfit);
+    var b = heroSpan(size, outfit, kind);
+    if (y + b.top < 2) { size = size * Math.max(0.3, (y - 2) / -b.top); }
+    drawHeroOn(ctx, x, y, size, mood, outfit, kind);
+  }
+
   function init(handlers) {
     h = handlers;
-    var ids = ['btnBack', 'btnPause', 'btnUndo', 'btnRestart', 'btnHint', 'worldName', 'levelName', 'stars',
+    var ids = ['btnBack', 'btnPause', 'btnUndo', 'btnRestart', 'btnHint', 'worldName', 'levelName', 'stars', 'starsBox', 'starsCap',
       'tip', 'toast', 'counter', 'overlay', 'panelPause', 'panelWin', 'btnResume',
-      'btnPauseRestart', 'btnPauseMenu', 'winStars', 'winText', 'winMsg', 'btnNext', 'btnNextLbl', 'btnRetry', 'btnWinMenu', 'winHero',
+      'btnPauseRestart', 'btnPauseMenu', 'btnPauseMenuLbl', 'btnPauseMenuIco', 'btnShare', 'btnNextIco', 'btnWinMenuLbl', 'btnDaily', 'dailySub', 'dailyMark', 'btnOutfits', 'btnEditor', 'shareModal', 'shareText', 'btnShareClose', 'winStars', 'winText', 'winMsg', 'btnNext', 'btnNextLbl', 'btnRetry', 'btnWinMenu', 'winHero',
       'screenMenu', 'screenWorlds', 'screenLevels', 'screenSettings', 'btnPlay', 'btnWorlds', 'btnSettings', 'playSub',
       'menuWrap', 'menuIslandBox', 'menuIsland', 'worldSwitch',
       'btnWorldsBack', 'worldList', 'btnLevelsBack', 'btnWorldPrev', 'btnWorldNext', 'worldSwitchName',
@@ -103,8 +140,13 @@
     el.btnHint.onclick = h.onHint;
     el.btnResume.onclick = h.onResume;
     el.btnPauseRestart.onclick = h.onPauseRestart;
-    el.btnPauseMenu.onclick = h.onMenu;
-    el.btnNext.onclick = h.onNext;
+    el.btnPauseMenu.onclick = h.onPauseMenu;
+    el.btnNext.onclick = function () { if (winMode === 'daily') h.onShare(); else h.onNext(); };
+    el.btnShare.onclick = h.onShare;
+    el.btnShareClose.onclick = hideShareField;
+    el.btnDaily.onclick = h.onDaily;
+    el.btnOutfits.onclick = function () { showScreen('Outfits'); };
+    el.btnEditor.onclick = function () { showScreen('Editor'); };
     el.btnRetry.onclick = h.onRetry;
     el.btnWinMenu.onclick = h.onMenu;
 
@@ -151,6 +193,7 @@
     else if (screen === 'Worlds') renderWorlds();
     else if (screen === 'Levels') renderLevels();
     else if (screen === 'Settings') layoutSettingsArt();
+    else if (screen && HOOKS[screen] && HOOKS[screen].layout) HOOKS[screen].layout();
   }
 
   // смена языка: перерисовать динамические строки открытых экранов
@@ -162,6 +205,9 @@
     renderPlaySub();
     if (screen === 'Worlds') renderWorlds();
     if (screen === 'Levels') renderLevels();
+    if (screen === 'Menu') renderDaily();
+    if (screen && HOOKS[screen]) (HOOKS[screen].refresh || HOOKS[screen].show)();
+    if (current === 'Pause') showPause(pauseMode);
     if (h.onLanguage) h.onLanguage();
   }
 
@@ -179,10 +225,13 @@
   }
 
   // ---------- шапка и нижняя панель игры ----------
-  function setLevel(world, n) {
-    el.worldName.textContent = world;
-    el.levelName.textContent = FW.I18n.t('hud.level', { n: n });
+  // a - верхняя строка (мир или режим), b - нижняя (уровень или дата); showStars - показывать ли сохранённые звёзды
+  function setTitles(a, b, showStars) {
+    el.worldName.textContent = a;
+    el.levelName.textContent = b;
+    el.starsBox.className = showStars === false ? 'hidden' : '';
   }
+  function setLevel(world, n) { setTitles(world, FW.I18n.t('hud.level', { n: n }), true); }
 
   // лучший сохранённый результат: закрашенные звёзды, остальные - контурные
   var prevStars = -1;
@@ -192,6 +241,7 @@
       s[i].className = i < n ? (grew && i >= prevStars ? 'star on bump' : 'star on') : 'star';
     }
     prevStars = n;
+    el.starsCap.className = n > 0 ? '' : 'hidden'; // подпись «Рекорд» только если рекорд есть
   }
 
   function setCounter(folds, target) {
@@ -205,6 +255,11 @@
   function showTip(text) {
     if (text) { el.tip.textContent = text; el.tip.className = ''; }
     else { el.tip.textContent = ''; el.tip.className = 'hidden'; }
+  }
+
+  function hideToast() {
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    el.toast.className = ''; el.toast.textContent = '';
   }
 
   function toast(text) {
@@ -221,6 +276,7 @@
     document.body.classList.remove('win-open');
     document.documentElement.style.removeProperty('--winH');
     if (name) {
+      hideToast();
       el['panel' + name].className = 'panel';
       el.overlay.className = name === 'Win' ? 'win' : '';
       if (name === 'Win') {
@@ -234,24 +290,39 @@
     current = name;
   }
 
-  function showPause() { showPanel('Pause'); }
+  // mode: 'normal' | 'daily' | 'custom' | 'friend' - от него зависят подписи и куда ведёт «в меню»
+  function showPause(mode) {
+    var toEditor = mode === 'custom';
+    el.btnPauseMenuLbl.textContent = FW.I18n.t(toEditor ? 'pause.toEditor' : 'pause.menu');
+    el.btnPauseMenuIco.innerHTML = iconSvg(toEditor ? 'editor' : 'menu');
+    pauseMode = mode || 'normal';
+    showPanel('Pause');
+  }
   function hideOverlay() { showPanel(null); }
-  function isOpen() { return current !== null || screen !== null; }
+  function isOpen() { return current !== null || screen !== null || !el.shareModal.classList.contains('hidden'); }
   function currentPanel() { return current; }
   function currentScreen() { return screen; }
 
-  // d: { stars, folds, target, last, allDone }
-  var lastWin = null;
+  // d: { stars, folds, target, mode, last, allDone, outfits: [названия], streak, dailyDone }
+  var lastWin = null, winMode = 'normal', pauseMode = 'normal';
   function fillWinText(d) {
-    el.winText.textContent = FW.I18n.t('win.folds', { n: d.folds, m: d.target });
-    if (d.last) {
-      el.winMsg.textContent = d.allDone ? FW.I18n.t('win.allDone') : FW.I18n.t('win.last');
-      el.winMsg.className = '';
-      el.btnNextLbl.textContent = FW.I18n.t('win.menu');
-    } else {
-      el.winMsg.className = 'hidden';
-      el.btnNextLbl.textContent = FW.I18n.t('win.next');
-    }
+    var t = FW.I18n.t, lines = [], m = d.mode || 'normal';
+    winMode = m;
+    el.winText.textContent = t('win.folds', { n: d.folds, m: d.target });
+    var label, icon = 'right';
+    if (m === 'daily') { label = t('win.share'); icon = 'share'; lines.push(t('daily.streak', { n: d.streak | 0 })); lines.push(t('daily.tomorrow')); }
+    else if (m === 'custom') { label = t('win.toEditor'); icon = 'editor'; }
+    else if (m === 'friend') { label = t('win.menu'); icon = 'menu'; }
+    else if (d.last) { label = t('win.menu'); icon = 'menu'; lines.push(d.allDone ? t('win.allDone') : t('win.last')); }
+    else label = t('win.next');
+    (d.outfits || []).forEach(function (name) { lines.push(t('win.newOutfit', { name: name })); });
+    el.btnNextLbl.textContent = label;
+    el.btnNextIco.innerHTML = iconSvg(icon);
+    el.btnShare.classList.toggle('hidden', m === 'daily');
+    el.btnWinMenu.classList.toggle('hidden', icon === 'menu'); // главная кнопка уже ведёт в меню
+    el.btnWinMenuLbl.textContent = t('win.menu');
+    el.winMsg.textContent = lines.join('\n');
+    el.winMsg.className = lines.length ? '' : 'hidden';
   }
 
   function showWin(d) {
@@ -260,31 +331,53 @@
     lastWin = d;
     fillWinText(d);
     showPanel('Win');
-    var cv = el.winHero, ctx = prepCanvas(cv, 120, 100);
-    drawHeroOn(ctx, 60, 58, 84, 'happy');
+    var two = !!d.two, W = two ? 190 : 120;
+    var cv = el.winHero, ctx = prepCanvas(cv, W, 100);
+    cv.style.width = W + 'px'; cv.style.height = '100px'; cv.style.marginLeft = (-W / 2) + 'px';
+    if (two) { drawHeroFit(ctx, 58, 0, 100, 70, 'happy', undefined, 'fox'); drawHeroFit(ctx, 132, 0, 100, 70, 'happy', null, 'panda'); }
+    else drawHeroFit(ctx, 60, 0, 100, 80, 'happy');
   }
+
+  // запасной вариант «Поделиться»: поле с выделенным текстом
+  function showShareField(text) {
+    el.shareText.value = text;
+    el.shareModal.className = '';
+    try { el.shareText.focus(); el.shareText.select(); el.shareText.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
+  }
+  function hideShareField() { el.shareModal.className = 'hidden'; }
 
   // ---------- экраны ----------
   function screenWorld(name) {
     var LM = FW.LevelManager;
+    if (HOOKS[name] && HOOKS[name].world) return HOOKS[name].world();
     if (name === 'Levels') return viewWorld;
-    if (name === 'Menu') return LM.worldOf(LM.nextPlayable());
-    return LM.worldOf(h.currentLevel());
+    if (name === 'Menu' || name === 'Outfits') return LM.worldOf(LM.nextPlayable());
+    return gameWorld();
+  }
+  function gameWorld() { return h.currentWorld ? h.currentWorld() : FW.LevelManager.worldOf(h.currentLevel()); }
+
+  // внешние экраны (screens.js): { parent, show(), layout(), world() }; разметка - <section id="screen<Name>">
+  function registerScreen(name, opts) {
+    if (SCREENS.indexOf(name) < 0) SCREENS.push(name);
+    PARENT[name] = opts.parent || 'Menu';
+    HOOKS[name] = opts;
   }
 
   function showScreen(name) {
-    if (name) hideOverlay();
+    if (name) { hideOverlay(); hideToast(); }
     for (var i = 0; i < SCREENS.length; i++) {
-      el['screen' + SCREENS[i]].className = 'screen' + (SCREENS[i] === name ? '' : ' hidden');
+      var sec = $('screen' + SCREENS[i]);
+      if (sec) sec.className = 'screen' + (SCREENS[i] === name ? '' : ' hidden');
     }
     screen = name || null;
     document.body.classList.toggle('screen-open', !!screen);
     disarmReset();
-    applyTheme(name ? screenWorld(name) : FW.LevelManager.worldOf(h.currentLevel()));
-    if (name === 'Menu') { renderPlaySub(); layoutMenu(); playAssemble(); }
+    applyTheme(name ? screenWorld(name) : gameWorld());
+    if (name === 'Menu') { renderPlaySub(); renderDaily(); layoutMenu(); playAssemble(); }
     else if (name === 'Worlds') renderWorlds();
     else if (name === 'Levels') renderLevels();
     else if (name === 'Settings') { renderSettings(); layoutSettingsArt(); }
+    else if (name && HOOKS[name]) HOOKS[name].show();
   }
 
   function hideScreens() { showScreen(null); }
@@ -298,6 +391,17 @@
   // ---------- меню ----------
   function renderPlaySub() {
     if (el.playSub) el.playSub.textContent = FW.I18n.t('hud.level', { n: FW.LevelManager.nextPlayable() + 1 });
+  }
+
+  // кнопка уровня дня: дата, серия, отметка «пройден»; без пула уровней кнопки нет
+  function renderDaily() {
+    var D = FW.Daily, today = D.todayString(), ok = D.available(today);
+    el.btnDaily.classList.toggle('hidden', !ok);
+    if (!ok) return;
+    var v = D.view(FW.Storage.getDaily(), today), t = FW.I18n.t, d = D.short(today);
+    el.dailySub.textContent = v.streak > 0 ? t('daily.sub', { d: d, n: v.streak }) : t('daily.subNew', { d: d });
+    el.dailyMark.classList.toggle('hidden', !v.passed);
+    el.btnDaily.setAttribute('aria-label', t('menu.daily') + ', ' + el.dailySub.textContent + (v.passed ? ', ' + t('daily.done') : ''));
   }
 
   function playAssemble() {
@@ -318,7 +422,7 @@
     var world = screenWorld('Menu');
     var ctx = drawScene(cv, world, w, hh);
     var sp = FW.Renderer && FW.Renderer.islandHeroSpot ? FW.Renderer.islandHeroSpot(w, hh) : { x: w * 0.5, y: hh * 0.46, size: Math.min(hh * 0.42, w * 0.3) };
-    drawHeroOn(ctx, sp.x, sp.y, sp.size, 'idle');
+    drawHeroSafe(ctx, sp.x, sp.y, sp.size, 'idle');
   }
 
   // ---------- миры ----------
@@ -460,7 +564,7 @@
       if (isCur) {
         var hc = document.createElement('canvas'); hc.className = 'lv-hero';
         wrap.appendChild(hc);
-        drawHeroOn(prepCanvas(hc, 64, 64), 32, 36, 52, 'idle');
+        drawHeroFit(prepCanvas(hc, 64, 64), 32, 0, 64, 52, 'idle');
         curNode = wrap;
       }
       el.levelGrid.appendChild(wrap);
@@ -492,7 +596,7 @@
     cv.style.display = 'block'; cv.style.width = w + 'px'; cv.style.height = hh + 'px';
     var ctx = drawScene(cv, screenWorld('Settings'), w, hh);
     var sp = FW.Renderer && FW.Renderer.islandHeroSpot ? FW.Renderer.islandHeroSpot(w, hh) : { x: w * 0.5, y: hh * 0.46, size: hh * 0.4 };
-    drawHeroOn(ctx, sp.x, sp.y, sp.size, 'idle');
+    drawHeroSafe(ctx, sp.x, sp.y, sp.size, 'idle');
   }
 
   function renderSettings() {
@@ -511,7 +615,8 @@
   }
 
   FW.UI = {
-    init: init, setLevel: setLevel, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
+    init: init, setLevel: setLevel, setTitles: setTitles, registerScreen: registerScreen, showShareField: showShareField, hideShareField: hideShareField,
+    drawHero: drawHeroOn, drawHeroFit: drawHeroFit, drawHeroSafe: drawHeroSafe, hideToast: hideToast, drawScene: drawScene, prepCanvas: prepCanvas, iconSvg: iconSvg, renderDaily: renderDaily, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
     showTip: showTip, toast: toast, showPause: showPause, showWin: showWin,
     showScreen: showScreen, hideScreens: hideScreens, showLevels: showLevels, back: back, vibrate: vibrate,
     hideOverlay: hideOverlay, isOpen: isOpen, currentPanel: currentPanel, currentScreen: currentScreen,

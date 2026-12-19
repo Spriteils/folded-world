@@ -33,14 +33,16 @@
   }
 
   // вид пейзажа и оттенки силуэтов по мирам: tint - цвет силуэта, lite - освещённая грань, dark - тень
-  var KINDS = ['hills', 'dunes', 'peaks', 'mushrooms', 'clouds', 'moon'];
+  var KINDS = ['hills', 'dunes', 'peaks', 'mushrooms', 'clouds', 'moon', 'castle', 'city'];
   var PAL = [
     { tint: '#2f7a4a', lite: '#e4f7bf', dark: '#1f5236' }, // зелёный остров
     { tint: '#b96a2e', lite: '#fff0c4', dark: '#8a4a1c' }, // пустыня
     { tint: '#4f7fb2', lite: '#ffffff', dark: '#2c4f80' }, // ледяной остров
     { tint: '#1c1650', lite: '#a99be8', dark: '#0f0a35' }, // волшебный лес
     { tint: '#ffffff', lite: '#ffffff', dark: '#b05a86' }, // облачный край
-    { tint: '#7f9cc0', lite: '#cfe8f4', dark: '#0f1830' }  // лунная долина
+    { tint: '#7f9cc0', lite: '#cfe8f4', dark: '#0f1830' }, // лунная долина
+    { tint: '#7a4a5e', lite: '#ffe2b8', dark: '#43243a' }, // старый замок
+    { tint: '#0b0d2c', lite: '#ffd98a', dark: '#05061a' }  // город фонарей
   ];
   var TARGET = [0.085, 0.115, 0.145]; // контраст планов к фону (доля от 255)
 
@@ -258,8 +260,47 @@
     } else if (s === 'clouds') { // пышное облачко
       ctx.fillStyle = far ? mix(top, '#ffffff', 0.6) : '#ffffff';
       ctx.beginPath(); cloudPath(ctx, -k * 0.6, 0, k * 1.2); ctx.fill();
+    } else if (s === 'castle') { towerSil(ctx, 0, k * 0.1, k * 0.8, far ? mix(top, '#7a4a5e', 0.4) : '#8f7f6a', '#ffe2b8', '#43243a');
+    } else if (s === 'city') { ctx.fillStyle = dc[0]; ctx.fillRect(-k * 0.05, -k * 0.7, k * 0.1, k * 0.7); ctx.fillStyle = '#ff7a3c'; ctx.beginPath(); ctx.ellipse(0, -k * 0.8, k * 0.2, k * 0.26, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.ellipse(-k * 0.05, -k * 0.84, k * 0.08, k * 0.14, 0, 0, 6.2832); ctx.fill();
     } else { crater(ctx, 0, -k * 0.1, k * 0.45, '#5a6372', '#cfe8f4', '#0f1830'); star4(ctx, k * 0.5, -k * 0.9, k * 0.18, '#fff6c4'); }
     ctx.restore();
+  }
+
+  // силуэт башни: ствол, зубцы, конус крыши, окошко (col - цвет силуэта)
+  function towerSil(ctx, x, y, s, col, lite, dark) {
+    var w = s * 0.34;
+    ctx.fillStyle = col;
+    ctx.fillRect(x - w / 2, y - s, w, s);
+    for (var i = 0; i < 3; i++) ctx.fillRect(x - w / 2 + i * w * 0.4, y - s - s * 0.08, w * 0.2, s * 0.09);
+    ctx.beginPath(); ctx.moveTo(x - w * 0.62, y - s); ctx.lineTo(x, y - s * 1.45); ctx.lineTo(x + w * 0.62, y - s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = rgba(dark, 0.18); ctx.fillRect(x, y - s, w / 2, s);
+    ctx.fillStyle = rgba(lite, 0.7); ctx.fillRect(x - w * 0.08, y - s * 0.66, w * 0.16, s * 0.18);
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath(); ctx.moveTo(x, y - s * 1.45); ctx.lineTo(x, y - s * 1.75); ctx.stroke();
+    ctx.fillStyle = '#d9503c'; ctx.beginPath(); ctx.moveTo(x, y - s * 1.75); ctx.lineTo(x + s * 0.24, y - s * 1.67); ctx.lineTo(x, y - s * 1.58); ctx.closePath(); ctx.fill();
+  }
+  // силуэт крыш города: дома с двускатными крышами и тёплыми окошками, сверху гирлянда фонариков
+  function roofsRow(ctx, w, base, hMax, col, lite, dark, rnd, lit, bot) {
+    var x = -10, bw, bh;
+    while (x < w + 10) {
+      bw = hMax * (0.35 + rnd() * 0.4); bh = hMax * (0.45 + rnd() * 0.55);
+      ctx.fillStyle = col; ctx.fillRect(x, base - bh, bw, bot);
+      ctx.beginPath(); ctx.moveTo(x - bw * 0.06, base - bh); ctx.lineTo(x + bw / 2, base - bh - bw * 0.42); ctx.lineTo(x + bw * 1.06, base - bh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rgba(dark, 0.2); ctx.beginPath(); ctx.moveTo(x + bw / 2, base - bh - bw * 0.42); ctx.lineTo(x + bw * 1.06, base - bh); ctx.lineTo(x + bw / 2, base - bh); ctx.closePath(); ctx.fill();
+      if (lit) for (var j = 0; j < 3; j++) if (rnd() < 0.6) { ctx.fillStyle = rgba(lite, 0.55 + rnd() * 0.3); ctx.fillRect(x + bw * (0.2 + 0.3 * (j % 2)), base - bh + hMax * (0.12 + 0.2 * Math.floor(j / 2)), bw * 0.16, bw * 0.2); }
+      x += bw * (0.72 + rnd() * 0.26); // шаг меньше ширины: дома перекрываются, швов нет
+    }
+  }
+  function lanternString(ctx, w, y0, sag, n, lite, rnd) {
+    ctx.strokeStyle = 'rgba(40,20,50,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-5, y0); ctx.quadraticCurveTo(w / 2, y0 + sag * 2, w + 5, y0 + sag * 0.2); ctx.stroke();
+    for (var i = 1; i < n; i++) {
+      var t = i / n, px = -5 + (w + 10) * t, py = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (y0 + sag * 2) + t * t * (y0 + sag * 0.2);
+      var gl = ctx.createRadialGradient(px, py + 7, 1, px, py + 7, 14);
+      gl.addColorStop(0, rgba(lite, 0.5)); gl.addColorStop(1, rgba(lite, 0));
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py + 7, 14, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = i % 2 ? '#ff7a3c' : '#ffcf5a'; ctx.beginPath(); ctx.ellipse(px, py + 7, 4.2, 5.4, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(px - 1.2, py + 5.6, 1.3, 2, 0, 0, 6.2832); ctx.fill();
+    }
   }
 
   // ---------- основной рисунок ----------
@@ -274,7 +315,12 @@
     rg.addColorStop(0, rgba(p.lite, 0.18)); rg.addColorStop(1, rgba(p.lite, 0));
     ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
 
-    if (kind === 'moon') { // звёзды
+    if (kind === 'castle') { // низкое закатное солнце
+      var sg = ctx.createRadialGradient(w * 0.7, h * 0.3, 0, w * 0.7, h * 0.3, h * 0.2);
+      sg.addColorStop(0, 'rgba(255,240,190,0.95)'); sg.addColorStop(0.35, 'rgba(255,214,140,0.55)'); sg.addColorStop(1, 'rgba(255,214,140,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(w * 0.7, h * 0.3, h * 0.2, 0, 6.2832); ctx.fill();
+    }
+    if (kind === 'moon' || kind === 'city') { // звёзды
       for (i = 0; i < 46; i++) {
         var sx = rnd() * w, sy = rnd() * h * 0.62, sr = 0.6 + rnd() * 1.3;
         ctx.fillStyle = rgba(rnd() < 0.3 ? '#9ff5ea' : '#ffffff', 0.35 + rnd() * 0.5);
@@ -305,6 +351,16 @@
           var mx = (j + 0.2 + rnd() * 0.6) * w / cnt, my = base[i] + amp[i] * 0.4 + sz * 0.2;
           mushroom(ctx, mx, my, sz * (0.8 + rnd() * 0.7), col, p.lite, p.dark);
         }
+      } else if (kind === 'castle') { // холмы с башнями и знамёнами
+        pts = ridgePts(w, base[i], amp[i] * 0.8, step * 1.2, rnd, false);
+        facetRidge(ctx, pts, h, col, p.lite, p.dark, 0.9);
+        var nt = 2 + (i === 0 ? 1 : 0);
+        for (j = 0; j < nt; j++) towerSil(ctx, (j + 0.25 + rnd() * 0.5) * w / nt, base[i] + amp[i] * 0.2, h * (0.095 + (2 - i) * 0.035), mix(col, p.dark, 0.3), p.lite, p.dark);
+      } else if (kind === 'city') { // крыши вечернего города
+        roofsRow(ctx, w, base[i] + h * 0.05, h * (0.06 + (2 - i) * 0.025), mix(col, '#7077d8', 0.12), p.lite, p.dark, rnd, true, h);
+        var hz = ctx.createLinearGradient(0, base[i] - h * 0.02, 0, h); // дымка у земли: плавно, без ступеней
+        hz.addColorStop(0, 'rgba(140,140,240,0)'); hz.addColorStop(0.3, 'rgba(140,140,240,0.2)'); hz.addColorStop(1, 'rgba(60,60,140,0)');
+        ctx.fillStyle = hz; ctx.fillRect(0, base[i] - h * 0.02, w, h);
       } else if (kind === 'clouds') {
         var cr = h * (0.05 + i * 0.012);
         cloudSea(ctx, w, base[i] + cr * 0.4, cr * 0.7, cr * 1.5, h, col, p.lite, rnd);
@@ -316,6 +372,18 @@
       }
     }
 
+    if (kind === 'city') lanternString(ctx, w, h * 0.1, h * 0.05, 9, p.lite, rnd);
+    if (kind === 'city') { // канал внизу: глубокая синяя вода и мягкие короткие горизонтальные блики
+      var cy0 = h * 0.88, cg = ctx.createLinearGradient(0, cy0 - h * 0.04, 0, h);
+      cg.addColorStop(0, 'rgba(42,43,99,0)'); cg.addColorStop(0.3, 'rgba(42,43,99,0.9)'); cg.addColorStop(1, '#1c1d45');
+      ctx.fillStyle = cg; ctx.fillRect(0, cy0 - h * 0.04, w, h);
+      for (i = 0; i < 26; i++) {
+        var gx = rnd() * w, gy = cy0 + h * 0.01 + rnd() * (h - cy0 - h * 0.02), gw = 10 + rnd() * 22;
+        var gg = ctx.createLinearGradient(gx - gw, 0, gx + gw, 0);
+        gg.addColorStop(0, 'rgba(255,217,138,0)'); gg.addColorStop(0.5, 'rgba(255,217,138,0.28)'); gg.addColorStop(1, 'rgba(255,217,138,0)');
+        ctx.fillStyle = gg; ctx.fillRect(gx - gw, gy, gw * 2, 1.6);
+      }
+    }
     if (kind === 'clouds') { // пара лёгких облаков в небе: один контур, одна заливка
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
       ctx.beginPath(); cloudPath(ctx, w * 0.22, h * 0.13, h * 0.17); cloudPath(ctx, w * 0.62, h * 0.22, h * 0.13); ctx.fill();

@@ -11,7 +11,9 @@
   var levelIndex = 0, levelDef = null;
   var state = null, moveStack = [];
   var selected = null, hoverMove = null, hint = null;
-  var route = null, walk = null, foldAnim = null;
+  var route = null, walk = null, route2 = null, walk2 = null, foldAnim = null;
+  var mode = 'normal', meta = {}, oneDoneToast = false; // режим: normal | daily | custom | friend
+  var hintCache = null, undoGlow = false;
   var previewMove = null, confetti = null; // превью складываемой половины; частицы победы
   var pinWobble = null; // { move, p }: короткое покачивание булавок блокирующей половины
   var xfade = null; // кроссфейд: снимок прежней доски {img, p}
@@ -43,7 +45,7 @@
     var v = {
       cssW: cssW, cssH: cssH, dpr: dpr, cs: fit, time: now / 1000, state: state,
       world: levelDef ? (levelDef.world || 0) : 0, levelId: levelDef ? levelDef.id : 1,
-      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, pinWobble: pinWobble, hint: null, route: route, walk: walk, foldAnim: foldAnim
+      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, pinWobble: pinWobble, hint: null, route: route, walk: walk, route2: route2, walk2: walk2, outfit: FW.Outfits ? FW.Outfits.current() : null, foldAnim: foldAnim
     };
     if (foldAnim) {
       v.cs = foldAnim.cs; // на время сгиба масштаб фиксирован
@@ -65,15 +67,33 @@
     return v;
   }
 
-  function updateHud() {
-    UI.setCounter(state.folds, levelDef.target);
-    UI.setStars(LM.getStars(levelIndex));
-    UI.setUndoDim(state.history.length === 0);
-    UI.showTip(state.folds === 0 && levelDef.tip && !FW.Tutorial.active() ? FW.I18n.t(levelDef.tip) : null);
+  function stars() { return mode === 'normal' ? LM.getStars(levelIndex) : 0; }
+
+  // подсвечивает кнопку «Отмена» (подсказка «отсюда не дойти»); снимается любым действием, таймеров нет
+  function setUndoGlow(on) {
+    undoGlow = on;
+    var b = document.getElementById('btnUndo');
+    if (b) b.classList.toggle('tut-glow', on);
   }
 
+  function updateHud() {
+    UI.setCounter(state.folds, levelDef.target);
+    UI.setStars(stars());
+    UI.setUndoDim(state.history.length === 0);
+    var mech = /^tip\.(pin|portal|key|two)$/.test(levelDef.tip || ''); // подсказки механик живут и после первого сгиба
+    UI.showTip((state.folds === 0 || (mech && state.folds <= 1)) && levelDef.tip && !FW.Tutorial.active() ? FW.I18n.t(levelDef.tip) : null);
+  }
+
+  // подписи шапки по режиму
+  function refreshTitles() {
+    var t = FW.I18n.t;
+    if (mode === 'daily') UI.setTitles(t('mode.daily'), meta.date ? FW.Daily.short(meta.date) : '', false);
+    else if (mode === 'custom') UI.setTitles(t('mode.custom'), t('mode.check'), false);
+    else if (mode === 'friend') UI.setTitles(t('mode.friend'), '', false);
+    else UI.setLevel(LM.worldName(levelIndex), levelIndex + 1);
+  }
   function resetTransient() {
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null;
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null; setUndoGlow(false);
   }
 
   // ---------- уровни ----------
@@ -90,6 +110,11 @@
 
   function loadLevel(i) {
     i = Math.max(0, Math.min(LM.count() - 1, i | 0));
+    begin(LM.get(i), "normal", {}, i);
+  }
+
+  // общий вход для любого режима: normal (карта уровней), daily, custom (из редактора), friend (по ссылке)
+  function begin(def, md, mt, idx) {
     var snap = null;
     if (state && canvas.width > 0 && !UI.currentScreen()) { // снимок прежней доски для плавной смены
       try {
@@ -98,8 +123,9 @@
       } catch (e) { snap = null; }
     }
     A.cancelAll();
-    levelIndex = i;
-    levelDef = LM.get(i);
+    mode = md; meta = mt || {}; hintCache = null; oneDoneToast = false;
+    if (md === "normal") levelIndex = idx;
+    levelDef = def;
     state = G.createLevelState(levelDef);
     moveStack = [];
     resetTransient();
@@ -112,7 +138,7 @@
       A.tween({ dur: 250, lock: false, update: function (p) { if (xfade) xfade.p = p; }, done: function () { xfade = null; } });
     }
     FW.Tutorial.start(levelDef, tutApi);
-    UI.setLevel(LM.worldName(i), i + 1);
+    refreshTitles();
     updateHud();
     requestRender();
   }
@@ -142,22 +168,32 @@
 
   function afterFold() {
     updateHud();
-    if (!G.isSolved(state)) return;
-    route = FW.Pathfinding.findRoute(state.board);
-    walk = { p: 0 };
-    var dur = Math.max(400, FW.Pathfinding.routeUnits(route) * 150); // прыжок через портал идёт вдвое дольше (~300 мс)
+    if (!G.isSolved(state)) {
+      var pr = FW.Pathfinding.findRoutes(state.board); // один герой дома, второй ещё нет: один раз за уровень (отмена флаг не сбрасывает)
+      if (!oneDoneToast && pr && pr.b !== undefined && ((pr.a !== null) !== (pr.b !== null))) { oneDoneToast = true; UI.toast(FW.I18n.t("toast.oneDone")); }
+      return;
+    }
+    var rr = FW.Pathfinding.findRoutes(state.board);
+    route = rr.a; walk = { p: 0 };
+    route2 = rr.b || null; walk2 = route2 ? { p: 0 } : null;
+    var P = FW.Pathfinding;
+    var d1 = Math.max(400, P.routeUnits(route) * 150); // прыжок через портал идёт вдвое дольше (~300 мс)
+    var d2 = route2 ? Math.max(400, P.routeUnits(route2) * 150) : 0;
+    var dur = Math.max(d1, d2);
     A.tween({
       dur: dur, lock: true,
       update: function (p) {
-        walk.p = p;
-        var seg = FW.Pathfinding.locate(route, p), si = seg.i;
+        var ms = p * dur;
+        walk.p = Math.min(1, ms / d1);
+        if (walk2) walk2.p = Math.min(1, ms / d2);
+        var seg = P.locate(route, walk.p), si = seg.i;
         if (si !== walk.si) {
           if (seg.jump) FW.Audio.portal(); else if (walk.si !== undefined) FW.Audio.step();
           walk.si = si;
         }
       },
       done: function () {
-        walk.p = 1;
+        walk.p = 1; if (walk2) walk2.p = 1;
         startConfetti(showWin);
       }
     });
@@ -209,13 +245,82 @@
     });
   }
 
+  var lastWinInfo = null;
+
   function showWin() {
-    var stars = G.stars(state.folds, levelDef.target);
-    LM.saveStars(levelIndex, stars);
-    UI.setStars(LM.getStars(levelIndex), true);
+    var stars = G.stars(state.folds, levelDef.target), d = { mode: mode, stars: stars, folds: state.folds, target: levelDef.target, outfits: [] };
+    var O = FW.Outfits, before = O.stats();
+    if (mode === 'normal') {
+      LM.saveStars(levelIndex, stars);
+      UI.setStars(LM.getStars(levelIndex), true);
+      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone();
+    } else if (mode === 'daily') {
+      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, state.folds);
+      FW.Storage.setDaily(saved);
+      d.streak = FW.Daily.view(saved, meta.date).streak;
+    }
+    d.two = !!route2;
+    d.outfits = O.newly(before, O.stats()).map(function (id) { return FW.I18n.t('outfit.' + id); });
+    lastWinInfo = d;
     for (var si = 0; si < stars; si++) FW.Audio.star(si, 0.25 + si * 0.3);
-    UI.showWin({ stars: stars, folds: state.folds, target: levelDef.target, last: LM.isLast(levelIndex), allDone: LM.allDone() });
+    UI.showWin(d);
   }
+
+  // заголовок и ссылка для «Поделиться» по режиму
+  function shareInfo() {
+    var t = FW.I18n.t, S = FW.Share, d = lastWinInfo || { stars: 3, folds: state.folds };
+    if (mode === 'daily') return { title: t('share.daily', { d: FW.Daily.short(meta.date) }), stars: d.stars, folds: d.folds, url: S.linkDaily() };
+    if (mode === 'custom' || mode === 'friend') return { title: t(mode === 'friend' ? 'mode.friend' : 'share.custom'), stars: d.stars, folds: d.folds, url: meta.code ? S.linkLevel(meta.code) : S.linkBase() };
+    return { title: t('share.level', { n: levelIndex + 1 }), stars: d.stars, folds: d.folds, url: S.linkBase() };
+  }
+  function doShare() {
+    var text = FW.Share.buildText(shareInfo());
+    FW.Share.send(text, function (r) {
+      if (r === 'shared') UI.toast(FW.I18n.t('share.shared'));
+      else if (r === 'copied') UI.toast(FW.I18n.t('share.copied'));
+      else if (r === 'manual') UI.showShareField(text);
+    });
+  }
+
+  // ---------- режимы: уровень дня, свой уровень, уровень друга ----------
+  var levelCache = {};
+  // код -> уровень с target и hint от решателя; null, если не открылся
+  function levelFromCode(code) {
+    if (levelCache[code]) return levelCache[code];
+    var r = FW.Editor.fromCode(code);
+    if (r.ok) levelCache[code] = r;
+    return r;
+  }
+
+  function startDaily(dateStr) {
+    var date = dateStr || FW.Daily.todayString(), code = FW.Daily.codeFor(date);
+    var r = code ? levelFromCode(code) : null;
+    if (!r || !r.ok) { UI.toast(FW.I18n.t('link.bad')); return false; }
+    var def = r.level;
+    begin(def, 'daily', { date: date, code: code });
+    UI.hideScreens();
+    return true;
+  }
+  function startCustom(level, code) { begin(level, 'custom', { code: code }); UI.hideScreens(); }
+  function startFriend(level, code) { begin(level, 'friend', { code: code }); UI.hideScreens(); }
+
+  // ссылка вида #daily / #level=КОД: разбираем, убираем хеш из адреса
+  function handleHash() {
+    var hash = '';
+    try { hash = window.location.hash || ''; } catch (e) { hash = ''; }
+    if (!hash) return;
+    var p = FW.Share.parseHash(hash);
+    try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e2) { /* ignore */ }
+    if (!p) return;
+    if (p.type === "daily") { startDaily(); return; }
+    var r = levelFromCode(p.code);
+    if (!r.ok) {
+      UI.toast(FW.I18n.t(r.reason === 'unsolvable' ? 'link.unsolvable' : r.reason === 'already' ? 'link.already' : r.reason === 'tooBig' ? 'link.tooBig' : 'link.bad'));
+      return;
+    }
+    FW.Screens.openFriend(r);
+  }
+
 
   // ---------- действия ----------
   // ход заблокирован булавкой: свой тост и короткое (350 мс) покачивание булавок; ввод не блокируется, после покачивания кадры не идут
@@ -239,7 +344,7 @@
       if (FW.Folding.blockedByPin(state, move)) pinBlocked(move); else UI.toast(FW.I18n.t('toast.noFold'));
       return false;
     }
-    selected = null; hoverMove = null; hint = null; route = null; walk = null;
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; setUndoGlow(false);
     UI.vibrate(25);
     FW.Tutorial.onFold();
     FW.Audio.fold();
@@ -265,7 +370,7 @@
     if (locked()) return false;
     if (!state.history.length) { FW.Audio.invalid(); UI.toast(FW.I18n.t('toast.nothingUndo')); return false; }
     var prev = G.undo(state), cur = state, mv = moveStack.pop();
-    selected = null; hoverMove = null; hint = null; route = null; walk = null;
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; setUndoGlow(false);
     if (!mv) { state = prev; updateHud(); requestRender(); return true; }
     foldAnim = { fromBoard: prev.board, toBoard: cur.board, move: mv, p: 1, reverse: true, cs: curCs() };
     FW.Audio.fold();
@@ -284,21 +389,42 @@
     return true;
   }
 
+  // Умная подсказка: решатель считает от ТЕКУЩЕГО состояния (один раз на состояние). Нет решения - говорим об этом и мигаем «Отменой».
   function showHint() {
     if (locked()) return;
-    if (state.folds > 0) { UI.toast(FW.I18n.t('toast.hintStart')); return; }
     selected = null;
-    hint = { move: levelDef.hint, start: performance.now(), until: performance.now() + 2400 + 300 };
+    var key = FW.Board.serialize(state.board) + '|' + JSON.stringify(state.lines);
+    if (!hintCache || hintCache.key !== key) {
+      var res = null;
+      try { res = FW.Solver.solveState(state, 12); } catch (e) { res = null; }
+      hintCache = { key: key, res: res };
+    }
+    var r = hintCache.res, mv = null;
+    if (r && r.solution && r.solution.length) mv = r.solution[0];
+    else if (r && r.tooBig) { // слишком большой поиск: подсказка только с начала
+      if (state.folds > 0) { UI.toast(FW.I18n.t('toast.hintStart')); return; }
+      mv = levelDef.hint;
+    }
+    if (!mv) {
+      UI.toast(FW.I18n.t('toast.hintDead'));
+      setUndoGlow(state.history.length > 0);
+      requestRender();
+      return;
+    }
+    setUndoGlow(false);
+    hint = { move: mv, start: performance.now(), until: performance.now() + 2400 + 300 };
     requestRender();
   }
 
   function openLevels() { UI.showLevels(LM.worldOf(levelIndex)); }
   function openMainMenu() { UI.showScreen('Menu'); }
+  // «назад/в меню» из игры: свой уровень возвращает в редактор, остальные режимы - в меню
+  function leaveMode() { if (mode === 'custom') UI.showScreen('Editor'); else openMainMenu(); }
   function startLevel(i) { loadLevel(i); UI.hideScreens(); }
 
   function pause() {
     if (UI.isOpen()) return;
-    UI.showPause();
+    UI.showPause(mode);
   }
 
   // ---------- ввод ----------
@@ -433,6 +559,11 @@
       else if (!panel) pause();
       return;
     }
+    // внутри чужой страницы (iframe): стрелки, пробел и PageUp/Down не должны прокручивать родителя
+    if (/^(Arrow(Up|Down|Left|Right)|Space|PageUp|PageDown|Home|End)$/.test(code)) {
+      var tg = e.target && e.target.tagName;
+      if (tg !== 'INPUT' && tg !== 'TEXTAREA' && tg !== 'SELECT' && tg !== 'BUTTON') e.preventDefault();
+    }
     if (UI.isOpen()) return;
     if (code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if (code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); restart(); }
@@ -477,12 +608,15 @@
 
     UI.init({
       onTutorialAgain: function () { FW.Tutorial.reset(); startLevel(0); },
-      onLanguage: function () { UI.setLevel(LM.worldName(levelIndex), levelIndex + 1); updateHud(); },
-      onBack: openLevels,
+      onLanguage: function () { refreshTitles(); updateHud(); },
+      onBack: function () { if (mode === 'normal') openLevels(); else leaveMode(); },
       currentLevel: function () { return levelIndex; },
+      currentWorld: function () { return levelDef ? (levelDef.world || 0) : LM.worldOf(levelIndex); },
       onStartLevel: startLevel,
       onPlay: function () { startLevel(LM.nextPlayable()); },
-      onProgressReset: function () { UI.setStars(LM.getStars(levelIndex)); },
+      onDaily: function () { startDaily(); },
+      onShare: doShare,
+      onProgressReset: function () { UI.setStars(stars()); if (UI.currentScreen() === 'Menu') UI.showScreen('Menu'); },
       onPause: pause,
       onUndo: undo,
       onRestart: restart,
@@ -490,8 +624,11 @@
       onResume: function () { UI.hideOverlay(); },
       onPauseRestart: function () { UI.hideOverlay(); restart(); },
       onMenu: openMainMenu,
+      onPauseMenu: function () { leaveMode(); },
       onNext: function () {
         UI.hideOverlay();
+        if (mode === 'custom') { UI.showScreen('Editor'); return; }
+        if (mode !== 'normal') { openMainMenu(); return; }
         if (LM.isLast(levelIndex)) openMainMenu(); else loadLevel(levelIndex + 1);
       },
       onRetry: function () {
@@ -499,6 +636,7 @@
         state = G.restart(state); moveStack = []; resetTransient(); updateHud(); requestRender();
       }
     });
+    FW.Screens.init({ onEditorPlay: startCustom, onFriendPlay: startFriend });
 
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
@@ -515,6 +653,8 @@
     loadLevel(LM.nextPlayable());
     UI.showScreen('Menu');
     document.addEventListener('visibilitychange', requestRender);
+    window.addEventListener('hashchange', handleHash);
+    handleHash();
     A.onStart = requestRender;
     resize();
     requestRender();
@@ -526,7 +666,7 @@
         levelIndex: levelIndex, level: levelDef.id, target: levelDef.target, folds: state.folds,
         board: FW.Board.serialize(state.board), width: state.board.w, height: state.board.h,
         lines: state.lines.slice(), solved: G.isSolved(state), busy: A.busy(),
-        overlay: UI.currentPanel(), screen: UI.currentScreen(), selected: selected
+        overlay: UI.currentPanel(), screen: UI.currentScreen(), selected: selected, mode: mode, hasRoute2: !!route2
       };
     },
     loadLevel: function (i) { startLevel(i); },
@@ -536,14 +676,18 @@
     selectLine: function (line) { selected = line; requestRender(); },
     previewMove: function (mv) { setPreview(mv || null); },
     showScreen: function (name) {
-      if (name && ['Menu', 'Worlds', 'Levels', 'Settings'].indexOf(name) < 0) {
-        console.error('FW.debug.showScreen: неизвестный экран "' + name + '" (допустимо: Menu, Worlds, Levels, Settings или пусто)');
+      if (name && ['Menu', 'Worlds', 'Levels', 'Settings', 'Outfits', 'Editor', 'Friend'].indexOf(name) < 0) {
+        console.error('FW.debug.showScreen: неизвестный экран "' + name + '" (допустимо: Menu, Worlds, Levels, Settings, Outfits, Editor, Friend или пусто)');
         return;
       }
       UI.showScreen(name || null);
       requestRender();
     },
-    resetProgress: function () { FW.Storage.reset(); UI.setStars(LM.getStars(levelIndex)); requestRender(); },
+    resetProgress: function () { FW.Storage.reset(); UI.setStars(stars()); requestRender(); },
+    startDaily: function (dateStr) { return startDaily(dateStr); },
+    openEditor: function () { UI.showScreen('Editor'); },
+    playCode: function (code) { var r = levelFromCode(code); if (!r.ok) return r.reason; startFriend(r.level, code); return 'ok'; },
+    handleHash: handleHash,
     setSpeed: A.setSpeed
   };
 

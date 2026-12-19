@@ -7,21 +7,34 @@
 //  * Новая доска = только неподвижная часть, переиндексированная с 0.
 //  * Использованная линия исчезает; линии той же оси в движущейся части исчезают, в неподвижной
 //    сохраняются с пересчитанным at; линии другой оси не меняются.
-//  * combine(a,b) - 9 правил сверху вниз (см. RULES.md); INVALID -> null, и ход недопустим.
+//  * combine(a,b) - симметричная; правила K1-K4 (ключ/дверь), P1-P4 (портал), затем 1-9 сверху вниз
+//    (start2/goal2 ведут себя как start/goal; см. RULES.md); INVALID -> null, и ход недопустим.
 //  * Недопустимый ход возвращает null и не меняет состояние. Состояния неизменяемые.
 (function (FW) {
   'use strict';
   var B = FW.Board;
   var T = B.TYPES;
 
-  function isSG(t) { return t === T.START || t === T.GOAL; }
+  // старт/финиш любого из двух героев
+  function isSG(t) { return t === T.START || t === T.GOAL || t === T.START2 || t === T.GOAL2; }
+  function isKD(t) { return t === T.KEY || t === T.DOOR; }
 
   function union(a, b) { return a.conn | b.conn; }
 
-  // Возвращает новую клетку (без булавки: pin ставит computeFold) или null (INVALID)
+  // Возвращает новую клетку (без булавки: pin ставит computeFold) или null (INVALID).
+  // Симметрична: combine(a,b) и combine(b,a) дают одно и то же.
   function combine(a, b) {
     var ta = a.type, tb = b.type;
     var sg, other;
+
+    // K1-K4: ключ и дверь (проверяются раньше портала и правил 1-9)
+    if (isKD(ta) || isKD(tb)) {
+      if (isSG(ta) || isSG(tb) || ta === T.PORTAL || tb === T.PORTAL) return null;   // K1
+      if (isKD(ta) && isKD(tb) && ta !== tb) return null;                            // K1: key + door
+      if (ta === T.OBSTACLE || tb === T.OBSTACLE) return B.makeCell(T.OBSTACLE, 0);  // K2
+      if (ta === T.WATER || tb === T.WATER) return B.makeCell(T.WATER, 0);           // K3
+      return B.makeCell(isKD(ta) ? ta : tb, union(a, b));                            // K4
+    }
 
     // P1-P4: портал (проверяется раньше правил 1-9)
     if (ta === T.PORTAL || tb === T.PORTAL) {
@@ -36,8 +49,8 @@
       if (isSG(ta) || isSG(tb)) return null;
       return B.makeCell(T.OBSTACLE, 0);
     }
-    // 3: start + goal
-    if ((ta === T.START && tb === T.GOAL) || (ta === T.GOAL && tb === T.START)) return null;
+    // 3: два разных типа из start/goal/start2/goal2
+    if (isSG(ta) && isSG(tb) && ta !== tb) return null;
     // 4: start/goal + water
     if ((isSG(ta) && tb === T.WATER) || (isSG(tb) && ta === T.WATER)) return null;
     // 5: start/goal

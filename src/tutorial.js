@@ -4,8 +4,8 @@
 (function (FW) {
   'use strict';
 
-  var KEYS = { 1: 't1', 2: 't2', 8: 't8', 10: 't10', 21: 't21', 31: 't31' };
-  var CARD_TEXT = { t2: 'tut.undo', t8: 'tut.water', t10: 'tut.bridge', t21: 'tut.pin', t31: 'tut.portal' };
+  var KEYS = { 1: 't1', 2: 't2', 8: 't8', 10: 't10', 21: 't21', 31: 't31', 41: 't41', 51: 't51' };
+  var CARD_TEXT = { t2: 'tut.undo', t8: 'tut.water', t10: 'tut.bridge', t21: 'tut.pin', t31: 'tut.portal', t41: 'tut.key', t51: 'tut.two' };
   var def = null, api = null, mode = null, step = null, key = null;
 
   function $(id) { return document.getElementById(id); }

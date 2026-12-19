@@ -9,7 +9,8 @@
 
   var TYPES = {
     EMPTY: 'empty', PATH: 'path', START: 'start', GOAL: 'goal',
-    BRIDGE: 'bridge', WATER: 'water', OBSTACLE: 'obstacle', PORTAL: 'portal'
+    BRIDGE: 'bridge', WATER: 'water', OBSTACLE: 'obstacle', PORTAL: 'portal',
+    KEY: 'key', DOOR: 'door', START2: 'start2', GOAL2: 'goal2'
   };
 
   function opposite(d) {
@@ -45,7 +46,8 @@
 
   function isWalkable(cell) {
     var t = cell.type;
-    return t === TYPES.PATH || t === TYPES.START || t === TYPES.GOAL || t === TYPES.BRIDGE || t === TYPES.PORTAL;
+    return t === TYPES.PATH || t === TYPES.START || t === TYPES.GOAL || t === TYPES.BRIDGE || t === TYPES.PORTAL ||
+      t === TYPES.KEY || t === TYPES.DOOR || t === TYPES.START2 || t === TYPES.GOAL2;
   }
 
   var SYMBOLS = {
@@ -55,6 +57,10 @@
     'S': [TYPES.START, ALL],
     'G': [TYPES.GOAL, ALL],
     'O': [TYPES.PORTAL, ALL],
+    'K': [TYPES.KEY, ALL],
+    'D': [TYPES.DOOR, ALL],
+    's': [TYPES.START2, ALL],               // старт второго героя (панды)
+    'g': [TYPES.GOAL2, ALL],                // финиш второго героя
     '─': [TYPES.PATH, LEFT | RIGHT],        // horizontal line
     '│': [TYPES.PATH, UP | DOWN],           // vertical line
     '┌': [TYPES.PATH, RIGHT | DOWN],        // top-left corner
@@ -110,7 +116,8 @@
   }
 
   var TYPE_CODE = {
-    empty: 'e', path: 'p', start: 's', goal: 'g', bridge: 'b', water: 'w', obstacle: 'o', portal: 'q'
+    empty: 'e', path: 'p', start: 's', goal: 'g', bridge: 'b', water: 'w', obstacle: 'o', portal: 'q',
+    key: 'k', door: 'd', start2: 't', goal2: 'h'
   };
 
   // Стабильная строка: "WxH:" + для каждой клетки код типа + hex маски

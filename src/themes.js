@@ -26,7 +26,7 @@
         { k: 'tree', w: 1, c: ['#7a5230', '#4a9440', '#5eac4f'] },
         { k: 'bush', w: 1, c: ['#4f9a46', '#62b152'] },
         { k: 'flowers', w: 1, c: ['#ffd0e0', '#fff3a0', '#ffffff'] },
-        { k: 'house', w: 1, c: ['#f2e1c0', '#c8553d', '#7a5230'] },
+        { k: 'house', nb: 1, w: 1, c: ['#f2e1c0', '#c8553d', '#7a5230'] },
         { k: 'tuft', w: 1, c: ['#5ea64c'] }
       ],
       ui: {
@@ -50,7 +50,7 @@
       decor: [
         { k: 'cactus', w: 3, c: ['#4f8f4a', '#6fb25c', '#f2a0b8'] },
         { k: 'pebbles', w: 2, c: ['#b39368', '#cdb088'] },
-        { k: 'ruin', w: 2, c: ['#e9dcc0', '#b9a47c'] },
+        { k: 'ruin', nb: 1, w: 2, c: ['#e9dcc0', '#b9a47c'] },
         { k: 'shard', w: 1, c: ['#c0663f', '#e58a5e'] },
         { k: 'tuft', w: 1, c: ['#a98a3c'] }
       ],
@@ -75,7 +75,7 @@
       decor: [
         { k: 'fir', w: 3, c: ['#3f7a6a', '#f4fbff', '#6b4a30'] },
         { k: 'drift', w: 2, c: ['#f4fbff', '#c4dcec'] },
-        { k: 'crystal', w: 2, c: ['#7fd0f0', '#d8f4ff'] },
+        { k: 'crystal', nb: 1, w: 2, c: ['#7fd0f0', '#d8f4ff'] },
         { k: 'tuft', w: 1, c: ['#7aa0c0'] }
       ],
       ui: {
@@ -99,7 +99,7 @@
       decor: [
         { k: 'glowshroom', w: 3, c: ['#5fe0d0', '#bffcf0', '#e6e0d0'] },
         { k: 'glowflower', w: 2, c: ['#ff9ae0', '#fff0b0', '#3a8a60'] },
-        { k: 'menhir', w: 2, c: ['#7a74a8', '#a7a0d4', '#7ff0ff'] },
+        { k: 'menhir', nb: 1, w: 2, c: ['#7a74a8', '#a7a0d4', '#7ff0ff'] },
         { k: 'tuft', w: 1, c: ['#6fd0a0'] }
       ],
       ui: {
@@ -147,12 +147,63 @@
         { k: 'crater', w: 3, c: ['#383c45', '#5d6370', '#2fb8ab'] },
         { k: 'starspark', w: 3, c: ['#fff6c4', '#9ff5ea'] },
         { k: 'pebbles', w: 2, c: ['#7a818e', '#9aa2b0'] },
-        { k: 'crystal', w: 1, c: ['#35d0c0', '#c4fff6'] }
+        { k: 'crystal', nb: 1, w: 1, c: ['#35d0c0', '#c4fff6'] }
       ],
       ui: {
         bg: ['#3a5272', '#1d2a44', '#0a0f1e'], bar: 'rgba(214,236,240,0.88)', barLine: 'rgba(20,70,80,0.3)',
         accent: '#d3f2ee', accentBorder: '#2c9a95', ink: '#12303a', tip: '#e6f9f6', tipBorder: '#52c2ba',
         card: ['#e2f5f3', '#8dd2cd']
+      }
+    },
+    { // 6 Старый замок: тёплый серо-песчаный камень, закат, башни и знамёна
+      name: 'Старый замок',
+      ground: ['#d0b992', '#c7af88'], seam: 'rgba(60,45,30,0.09)',
+      road: ['#8c7a64', '#f4ead4'], roadGlow: null,
+      paper: '#f0e4cc', paperThick: '#a8977a', paperEdge: 'rgba(255,248,230,0.9)',
+      island: { tones: ['#a48868', '#8d7358', '#98805f', '#755f48', '#a48868', '#8d7358', '#755f48'], grass: '#8fae55', shadow: '70,40,25', kind: 'sand', accent: '#e0a65e', light: 'rgba(255,150,60,0.5)' },
+      water: { style: 'waves', fill: '#3d7a96', wave: 'rgba(255,255,255,0.45)', shore: 'rgba(10,40,60,0.45)', extra: null },
+      obstacle: { style: 'wall', c: ['#6b5e50', '#9c8d77', 'rgba(255,240,210,0.35)', 'rgba(0,0,0,0.2)'] },
+      foldLine: { cut: '#3a2a1c', edge: 'rgba(255,244,210,0.85)', glow: 'rgba(255,200,100,0.65)' },
+      confetti: ['#ff9a3c', '#ffd23f', '#e5484d', '#fff3d0', '#8a6bd0', '#ffffff'],
+      decorChance: 32,
+      music: { root: 52, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 62, timbre: 'triangle', prog: [0, 5, 3, 4], cutoff: 1700 },
+      decor: [
+        { k: 'tower', nb: 1, w: 2, c: ['#b7aa92', '#8f8269', '#b5503c'] },
+        { k: 'banner', nb: 1, w: 2, c: ['#5a4030', '#c8453a', '#ffd23f'] },
+        { k: 'ruin', nb: 1, w: 2, c: ['#ded2b8', '#a89a7e'] },
+        { k: 'pebbles', w: 1, c: ['#a09078', '#c4b69c'] },
+        { k: 'ivy', w: 2, c: ['#5f9a45', '#4d8a3c'] },
+        { k: 'crack', w: 2, c: ['#8a7a64'] },
+        { k: 'tuft', w: 2, c: ['#6f9a48'] }
+      ],
+      ui: {
+        bg: ['#f8c8a0', '#d98a6c', '#6e5478'], bar: 'rgba(255,244,228,0.82)', barLine: 'rgba(110,60,40,0.24)',
+        accent: '#fff0d6', accentBorder: '#b07a4a', ink: '#4a2c1c', tip: '#fff6e4', tipBorder: '#d9a86a',
+        card: ['#fff0d8', '#efc39a']
+      }
+    },
+    { // 7 Город фонарей: вечерний город, бумажные фонарики, крыши
+      name: 'Город фонарей',
+      ground: ['#8089ba', '#7a83b4'], seam: 'rgba(255,255,255,0.08)',
+      road: ['#c99a48', '#fff3d2'], roadGlow: 'rgba(255,214,120,0.3)',
+      paper: '#efe6f2', paperThick: '#8c80ac', paperEdge: 'rgba(255,250,255,0.9)',
+      island: { tones: ['#6c6194', '#5a5080', '#645a8a', '#4c4374', '#6c6194', '#5a5080', '#4c4374'], grass: '#aaa0d2', shadow: '25,15,55', kind: 'glow', accent: '#ffb347' },
+      water: { style: 'sparkle', fill: '#2f5f9c', wave: 'rgba(255,220,150,0.5)', shore: 'rgba(10,15,50,0.5)', extra: '#ffd98a' },
+      obstacle: { style: 'chimney', c: ['#4a4468', '#b0605a', '#ffd98a', 'rgba(0,0,0,0.3)'] },
+      foldLine: { cut: '#2a1f4d', edge: 'rgba(255,244,210,0.9)', glow: 'rgba(255,214,120,0.7)' },
+      confetti: ['#ff7a45', '#ffd23f', '#ff5d8f', '#8f9bff', '#fff3d0', '#4fd6c4'],
+      decorChance: 34,
+      music: { root: 67, scale: [0, 2, 5, 7, 9], bpm: 96, timbre: 'triangle', prog: [0, 3, 1, 4], cutoff: 3400 },
+      decor: [
+        { k: 'lantern', w: 3, c: ['#ff7a3c', '#ffd98a', '#5a3a2a'] },
+        { k: 'roof', nb: 1, w: 2, c: ['#d9cfe6', '#b0605a', '#ffe08a'] },
+        { k: 'sunspark', w: 1, c: ['#ffcf5a', '#fff4c4'] },
+        { k: 'pebbles', w: 1, c: ['#7a74a0', '#9a94c4'] }
+      ],
+      ui: {
+        bg: ['#4a4fa6', '#2a2b63', '#1c1d45'], bar: 'rgba(250,240,255,0.9)', barLine: 'rgba(60,40,110,0.28)',
+        accent: '#fbe9ff', accentBorder: '#8a68c0', ink: '#2e1f5a', tip: '#f6eeff', tipBorder: '#a98ad8',
+        card: ['#f4e8ff', '#b8a4e6']
       }
     }
   ];

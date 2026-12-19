@@ -27,8 +27,11 @@
     return state.history.length ? state.history[0] : state;
   }
 
+
+  // Решён, когда есть маршрут первого героя и (если есть вторая пара) маршрут второго
   function isSolved(state) {
-    return FW.Pathfinding.findRoute(state.board) !== null;
+    var r = FW.Pathfinding.findRoutes(state.board);
+    return r.a !== null && r.b !== null;
   }
 
   function stars(folds, target) {

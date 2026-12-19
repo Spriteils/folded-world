@@ -25,7 +25,7 @@
 
   // размер клетки, при котором доска (с полями, торцом и островом) помещается в область
   function fitCs(board, cssW, cssH) {
-    var byW = (cssW - 32) / (board.w + 0.3), byH = (cssH - 18) / (board.h + 1.2);
+    var byW = (cssW - 32) / (board.w + 0.3), byH = (cssH - 18) / (board.h + 0.95); // остров под доской ужимается до минимума у высоких досок
     var cap = Math.min(Math.floor(0.30 * Math.min(cssW, cssH)), 150);
     return Math.max(20, Math.floor(Math.min(byW, byH, cap)));
   }
@@ -271,6 +271,57 @@
       softShadow(ctx, px + s * 0.03, b, s * 0.14, s * 0.035, 0.16);
       pebble(px - s * 0.04, b, s * 0.075, c[0]); pebble(px + s * 0.09, b + s * 0.02, s * 0.05, c[1]); pebble(px - s * 0.11, b + s * 0.025, s * 0.04, c[1]);
     },
+    ivy: function (ctx, px, b, s, c) { // плоские листики плюща на камне
+      var k, lx = [-0.1, -0.03, 0.05, 0.11, 0.0], ly = [-0.02, -0.07, -0.03, -0.09, -0.13];
+      for (k = 0; k < 5; k++) poly(ctx, [px + s * lx[k], b + s * ly[k], px + s * (lx[k] + 0.05), b + s * (ly[k] - 0.03), px + s * (lx[k] + 0.09), b + s * ly[k], px + s * (lx[k] + 0.05), b + s * (ly[k] + 0.04)], k % 2 ? c[1] : c[0]);
+    },
+    crack: function (ctx, px, b, s, c) { // мелкие трещины
+      ctx.strokeStyle = c[0]; ctx.lineWidth = Math.max(1, s * 0.02); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(px - s * 0.12, b - s * 0.08); ctx.lineTo(px - s * 0.03, b - s * 0.04); ctx.lineTo(px + s * 0.02, b - s * 0.11); ctx.lineTo(px + s * 0.1, b - s * 0.06);
+      ctx.moveTo(px - s * 0.03, b - s * 0.04); ctx.lineTo(px - s * 0.02, b + s * 0.02); ctx.stroke();
+    },
+    tower: function (ctx, px, b, s, c) { // башенка: каменный ствол с зубцами и острой крышей
+      s *= 1.2;
+      softShadow(ctx, px + s * 0.03, b, s * 0.18, s * 0.045, 0.24);
+      poly(ctx, [px - s * 0.09, b, px - s * 0.09, b - s * 0.36, px, b - s * 0.36, px, b], shade(c[0], 0.08));
+      poly(ctx, [px, b, px, b - s * 0.36, px + s * 0.09, b - s * 0.36, px + s * 0.09, b], shade(c[0], -0.2));
+      poly(ctx, [px - s * 0.11, b - s * 0.36, px + s * 0.11, b - s * 0.36, px + s * 0.11, b - s * 0.4, px - s * 0.11, b - s * 0.4], c[1]);
+      poly(ctx, [px - s * 0.12, b - s * 0.4, px, b - s * 0.62, px, b - s * 0.4], shade(c[2], 0.12));
+      poly(ctx, [px, b - s * 0.4, px, b - s * 0.62, px + s * 0.12, b - s * 0.4], shade(c[2], -0.2));
+      poly(ctx, [px - s * 0.02, b - s * 0.24, px + s * 0.02, b - s * 0.24, px + s * 0.02, b - s * 0.3, px - s * 0.02, b - s * 0.3], '#3b2a20');
+      ctx.strokeStyle = '#4a3322'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round'; // знамя на шпиле
+      ctx.beginPath(); ctx.moveTo(px, b - s * 0.62); ctx.lineTo(px, b - s * 0.8); ctx.stroke();
+      poly(ctx, [px, b - s * 0.8, px + s * 0.16, b - s * 0.75, px, b - s * 0.69], '#d9403a');
+      poly(ctx, [px, b - s * 0.8, px + s * 0.16, b - s * 0.75, px + s * 0.1, b - s * 0.755, px, b - s * 0.76], '#ffcf4a');
+      poly(ctx, [px - s * 0.09, b, px - s * 0.09, b - s * 0.14, px - s * 0.04, b - s * 0.1, px - s * 0.03, b - s * 0.18, px + s * 0.02, b - s * 0.06, px + s * 0.0, b], '#5f9a45'); // плющ
+      poly(ctx, [px + s * 0.09, b, px + s * 0.09, b - s * 0.22, px + s * 0.05, b - s * 0.16, px + s * 0.04, b - s * 0.08, px + s * 0.01, b], '#4d8a3c');
+    },
+    banner: function (ctx, px, b, s, c) { // знамя на древке
+      softShadow(ctx, px + s * 0.03, b, s * 0.07, s * 0.022, 0.2);
+      ctx.strokeStyle = c[0]; ctx.lineWidth = Math.max(1.5, s * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px, b); ctx.lineTo(px, b - s * 0.55); ctx.stroke();
+      poly(ctx, [px, b - s * 0.54, px + s * 0.2, b - s * 0.54, px + s * 0.2, b - s * 0.3, px + s * 0.1, b - s * 0.36, px, b - s * 0.3], c[1]);
+      poly(ctx, [px, b - s * 0.54, px + s * 0.2, b - s * 0.54, px + s * 0.2, b - s * 0.5, px, b - s * 0.5], c[2]);
+    },
+    lantern: function (ctx, px, b, s, c) { // бумажный фонарик на столбике, тёплое свечение
+      softShadow(ctx, px + s * 0.03, b, s * 0.09, s * 0.025, 0.2);
+      var g = ctx.createRadialGradient(px, b - s * 0.36, s * 0.02, px, b - s * 0.36, s * 0.26);
+      g.addColorStop(0, 'rgba(255,214,120,0.55)'); g.addColorStop(1, 'rgba(255,214,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, b - s * 0.36, s * 0.26, 0, TAU); ctx.fill();
+      ctx.strokeStyle = c[2]; ctx.lineWidth = Math.max(1.5, s * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px, b); ctx.lineTo(px, b - s * 0.46); ctx.stroke();
+      ctx.fillStyle = c[0]; ctx.beginPath(); ctx.ellipse(px, b - s * 0.32, s * 0.1, s * 0.13, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = c[1]; ctx.beginPath(); ctx.ellipse(px - s * 0.025, b - s * 0.34, s * 0.05, s * 0.08, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = c[2]; ctx.fillRect(px - s * 0.05, b - s * 0.46, s * 0.1, s * 0.03); ctx.fillRect(px - s * 0.04, b - s * 0.2, s * 0.08, s * 0.025);
+    },
+    roof: function (ctx, px, b, s, c) { // крыша-домик: стена, двускатная черепичная крыша, светящееся окошко
+      softShadow(ctx, px + s * 0.03, b, s * 0.2, s * 0.045, 0.24);
+      poly(ctx, [px - s * 0.14, b, px - s * 0.14, b - s * 0.2, px + s * 0.14, b - s * 0.2, px + s * 0.14, b], c[0]);
+      poly(ctx, [px + s * 0.02, b, px + s * 0.02, b - s * 0.2, px + s * 0.14, b - s * 0.2, px + s * 0.14, b], shade(c[0], -0.18));
+      poly(ctx, [px - s * 0.18, b - s * 0.2, px, b - s * 0.4, px, b - s * 0.2], shade(c[1], 0.12));
+      poly(ctx, [px, b - s * 0.4, px + s * 0.18, b - s * 0.2, px, b - s * 0.2], shade(c[1], -0.16));
+      poly(ctx, [px - s * 0.06, b - s * 0.14, px - s * 0.01, b - s * 0.14, px - s * 0.01, b - s * 0.07, px - s * 0.06, b - s * 0.07], c[2]);
+    },
     ruin: function (ctx, px, b, s, c) { // обломок колонны
       softShadow(ctx, px + s * 0.03, b, s * 0.2, s * 0.05, 0.24);
       column(ctx, px - s * 0.03, b, s * 0.075, s * 0.34, c[0]);
@@ -388,6 +439,35 @@
 
   // ---------- препятствия (стиль из темы): заметно крупнее и тяжелее декора, три грани, жёсткая тень ----------
   var OBSTACLES = {
+    wall: function (ctx, cx, cy, s, c) { // обломок крепостной стены: кладка с проломом и зубцом
+      var b = cy + s * 0.42;
+      softShadow(ctx, cx + s * 0.02, b, s * 0.4, s * 0.09, 0.3);
+      function P(pts, col) { var q = []; for (var i = 0; i < pts.length; i += 2) q.push(cx + pts[i] * s, b + pts[i + 1] * s); poly(ctx, q, col); }
+      P([-0.42, 0, -0.42, -0.5, -0.3, -0.5, -0.3, -0.62, -0.12, -0.62, -0.12, -0.5, 0.0, -0.36, 0.12, -0.46, 0.22, -0.3, 0.42, -0.3, 0.42, 0], c[0]);
+      P([-0.42, 0, -0.42, -0.5, -0.3, -0.5, -0.3, -0.62, -0.12, -0.62, -0.12, -0.5, -0.12, 0], shade(c[1], 0.04));
+      P([-0.3, -0.62, -0.12, -0.62, -0.12, -0.5, -0.3, -0.5], shade(c[1], 0.2));
+      P([0.22, -0.3, 0.42, -0.3, 0.42, 0, 0.22, 0], shade(c[0], -0.2));
+      ctx.strokeStyle = 'rgba(40,25,15,0.4)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 0.42 * s, b - 0.18 * s); ctx.lineTo(cx - 0.12 * s, b - 0.18 * s); ctx.moveTo(cx - 0.42 * s, b - 0.34 * s); ctx.lineTo(cx - 0.12 * s, b - 0.34 * s);
+      ctx.moveTo(cx - 0.27 * s, b - 0.18 * s); ctx.lineTo(cx - 0.27 * s, b - 0.34 * s); ctx.moveTo(cx - 0.2 * s, b); ctx.lineTo(cx - 0.2 * s, b - 0.18 * s);
+      ctx.moveTo(cx + 0.22 * s, b - 0.15 * s); ctx.lineTo(cx + 0.42 * s, b - 0.15 * s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 0.42 * s, b); ctx.lineTo(cx - 0.42 * s, b - 0.5 * s); ctx.lineTo(cx - 0.3 * s, b - 0.5 * s); ctx.lineTo(cx - 0.3 * s, b - 0.62 * s); ctx.lineTo(cx - 0.12 * s, b - 0.62 * s);
+      ctx.lineTo(cx - 0.12 * s, b - 0.5 * s); ctx.lineTo(cx, b - 0.36 * s); ctx.lineTo(cx + 0.12 * s, b - 0.46 * s); ctx.lineTo(cx + 0.22 * s, b - 0.3 * s); ctx.lineTo(cx + 0.42 * s, b - 0.3 * s); ctx.lineTo(cx + 0.42 * s, b); ctx.closePath(); ctx.stroke();
+    },
+    chimney: function (ctx, cx, cy, s, c) { // кусок крыши с печной трубой: тёмная черепица, кирпичная труба
+      var b = cy + s * 0.42;
+      softShadow(ctx, cx + s * 0.02, b, s * 0.4, s * 0.09, 0.3);
+      function P(pts, col) { var q = []; for (var i = 0; i < pts.length; i += 2) q.push(cx + pts[i] * s, b + pts[i + 1] * s); poly(ctx, q, col); }
+      P([-0.42, 0, -0.42, -0.14, 0.0, -0.56, 0.0, 0], c[0]);
+      P([0.0, 0, 0.0, -0.56, 0.42, -0.14, 0.42, 0], shade(c[0], -0.22));
+      P([-0.42, -0.14, 0.0, -0.56, 0.0, -0.46, -0.3, -0.12], shade(c[1], 0.1));
+      P([0.1, -0.5, 0.1, -0.74, 0.26, -0.74, 0.26, -0.38], c[1]);
+      P([0.06, -0.74, 0.3, -0.74, 0.3, -0.8, 0.06, -0.8], shade(c[1], -0.25));
+      P([0.1, -0.74, 0.26, -0.74, 0.26, -0.7, 0.1, -0.7], c[2]);
+      ctx.strokeStyle = 'rgba(25,15,20,0.45)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 0.42 * s, b); ctx.lineTo(cx - 0.42 * s, b - 0.14 * s); ctx.lineTo(cx - 0.0 * s, b - 0.56 * s); ctx.lineTo(cx + 0.42 * s, b - 0.14 * s); ctx.lineTo(cx + 0.42 * s, b); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(cx + 0.1 * s, b - 0.8 * s, 0.2 * s, 0.34 * s); ctx.stroke();
+    },
     rock: function (ctx, cx, cy, s, c) { // валун; (cx, cy) - центр клетки, основание ниже центра
       var b = cy + s * 0.42;
       softShadow(ctx, cx + s * 0.02, b, s * 0.38, s * 0.09, 0.3);
@@ -461,16 +541,16 @@
   // препятствие: основание в тон земли (~0.2), одна мягкая тень (до 28 %, вниз-вправо), контур ~2 px тёмного тона самого предмета
   function drawObstacle(ctx, x, y, s) {
     var o = TH.obstacle, cx = x + s / 2, cy = y + s / 2, b = cy + s * 0.42, i, off = [[2, 0], [-2, 0], [0, 2], [0, -2], [1.5, 1.5], [-1.5, -1.5]];
-    ctx.fillStyle = shade(TH.ground[0], -0.55); ctx.globalAlpha = 0.2;
+    ctx.fillStyle = shade(TH.ground[0], -0.6); ctx.globalAlpha = 0.3;
     ctx.beginPath(); ctx.ellipse(cx, b - s * 0.02, s * 0.44, s * 0.13, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, s * 1.0, s * 1.0); ctx.clip(); // тень не вылезает на соседние клетки
-    softShadow(ctx, cx + s * 0.03, b, s * 0.36, s * 0.08, 0.28);
+    softShadow(ctx, cx + s * 0.03, b, s * 0.38, s * 0.1, 0.45);
     ctx.restore();
     ctx.save();
     NO_SHADOW = true;
-    ctx.shadowColor = shade(o.c[0], -0.6); ctx.shadowBlur = 0;
+    ctx.shadowColor = 'rgba(28,16,12,0.95)'; ctx.shadowBlur = 0; // единый тёмный контур у всех миров
     for (i = 0; i < off.length; i++) {
       ctx.shadowOffsetX = off[i][0]; ctx.shadowOffsetY = off[i][1];
       OBSTACLES[o.style](ctx, cx, cy, s, o.c);
@@ -480,13 +560,13 @@
     NO_SHADOW = false;
   }
 
-  function drawFlag(ctx, x, y, s) {
+  function drawFlag(ctx, x, y, s, teal) {
     var px = x + s * 0.3, top = y + s * 0.1, bot = y + s * 0.5;
     softShadow(ctx, px, bot, s * 0.08, s * 0.025, 0.25);
     ctx.strokeStyle = '#6b4423'; ctx.lineWidth = Math.max(2, s * 0.045); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(px, bot); ctx.lineTo(px, top); ctx.stroke();
-    poly(ctx, [px, top, px + s * 0.27, top + s * 0.095, px, top + s * 0.19], '#e8453c');
-    poly(ctx, [px, top, px + s * 0.27, top + s * 0.095, px, top + s * 0.095], '#f46a5e');
+    poly(ctx, [px, top, px + s * 0.27, top + s * 0.095, px, top + s * 0.19], teal ? TEAL : '#e8453c');
+    poly(ctx, [px, top, px + s * 0.27, top + s * 0.095, px, top + s * 0.095], teal ? TEAL_L : '#f46a5e');
   }
 
   // цель: мягкое статичное свечение, звезда с гранями
@@ -536,6 +616,91 @@
     ctx.beginPath(); ctx.arc(cx, cy, R + s * 0.035, 0, TAU); ctx.stroke();
   }
 
+  // ---------- ключ, дверь, вторая пара (панда) ----------
+  var TY_KEY = 'key', TY_DOOR = 'door', TY_START2 = 'start2', TY_GOAL2 = 'goal2', TEAL = '#2ec4b6', TEAL_L = '#8ff3e6', TEAL_D = '#0d7a71';
+  var KEY_TAKEN = false, DOOR_OPEN = false, GOAL2_TAKEN = false;
+  function isPadType(ty) { return ty === T.START || ty === T.GOAL || ty === T.PORTAL || ty === TY_KEY || ty === TY_DOOR || ty === TY_START2 || ty === TY_GOAL2; }
+
+  // круглая площадка дороги (как у портала): светлый камень с кольцом
+  function drawPad(ctx, cx, cy, R, ring) {
+    ctx.fillStyle = 'rgba(25,12,5,0.22)'; ctx.beginPath(); ctx.ellipse(cx + R * 0.1, cy + R * 0.16, R, R * 0.92, 0, 0, TAU); ctx.fill();
+    var g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+    g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#e9dcc0');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+    ctx.strokeStyle = ring; ctx.lineWidth = Math.max(2, R * 0.12); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+  }
+
+  // ключ: крупный золотой, тёмный контур и светлое гало - виден на любом фоне
+  function drawKey(ctx, x, y, s) {
+    var cx = x + s / 2, cy = y + s / 2, R = s * 0.36;
+    drawPad(ctx, cx, cy, R, '#d8a21a');
+    var g = ctx.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 0.5);
+    g.addColorStop(0, 'rgba(255,240,150,0.7)'); g.addColorStop(1, 'rgba(255,240,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, s * 0.5, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 4);
+    var u = s, lw = Math.max(2, s * 0.05);
+    function shape() {
+      ctx.beginPath(); ctx.arc(-0.2 * u, 0, 0.115 * u, 0, TAU);
+      ctx.rect(-0.09 * u, -0.035 * u, 0.4 * u, 0.07 * u);
+      ctx.rect(0.2 * u, 0.0, 0.06 * u, 0.13 * u); ctx.rect(0.3 * u, 0.0, 0.05 * u, 0.1 * u);
+    }
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#5a3a00'; ctx.lineWidth = lw * 2.2; shape(); ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; shape(); ctx.fill();
+    ctx.fillStyle = '#fff1a0'; ctx.beginPath(); ctx.rect(-0.09 * u, -0.035 * u, 0.4 * u, 0.026 * u); ctx.fill();
+    ctx.fillStyle = '#a86d00'; ctx.beginPath(); ctx.arc(-0.2 * u, 0, 0.05 * u, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // дверь: каменная арка, деревянная створка, замок; открытая - тёплый свет внутри и створка у края
+  function drawDoor(ctx, x, y, s, open) {
+    var cx = x + s / 2, cy = y + s / 2, R = s * 0.4, w = s * 0.46, hh = s * 0.58, top = cy - hh / 2, bot = cy + hh / 2, lw = Math.max(1.5, s * 0.035);
+    drawPad(ctx, cx, cy, R, '#8a6a3a');
+    function arch(ix) {
+      var hw = w / 2 - ix;
+      ctx.beginPath(); ctx.moveTo(cx - hw, bot - ix * 0.5); ctx.lineTo(cx - hw, top + hw + ix); ctx.arc(cx, top + hw + ix, hw, Math.PI, 0); ctx.lineTo(cx + hw, bot - ix * 0.5); ctx.closePath();
+    }
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#9d9487'; ctx.strokeStyle = '#3a3128'; ctx.lineWidth = lw; arch(0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9c0b0'; ctx.beginPath(); ctx.rect(cx - w / 2, bot - s * 0.05, w, s * 0.05); ctx.fill();
+    var ix = s * 0.07;
+    if (open) {
+      var lg = ctx.createLinearGradient(0, top, 0, bot); lg.addColorStop(0, '#ffe9a0'); lg.addColorStop(1, '#ff9f3c');
+      ctx.fillStyle = lg; arch(ix); ctx.fill();
+      ctx.fillStyle = '#6b4220'; ctx.strokeStyle = '#3a2210';
+      ctx.beginPath(); ctx.moveTo(cx - w / 2 + ix, bot - ix * 0.5); ctx.lineTo(cx - w / 2 + ix + s * 0.1, bot - ix * 0.5 - s * 0.03); ctx.lineTo(cx - w / 2 + ix + s * 0.1, top + s * 0.3); ctx.lineTo(cx - w / 2 + ix, top + s * 0.22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#8b5a2b'; arch(ix); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,20,5,0.55)'; ctx.lineWidth = Math.max(1, s * 0.022);
+      ctx.beginPath(); ctx.moveTo(cx - w * 0.17, top + s * 0.1); ctx.lineTo(cx - w * 0.17, bot - ix); ctx.moveTo(cx + w * 0.17, top + s * 0.1); ctx.lineTo(cx + w * 0.17, bot - ix); ctx.stroke();
+      ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#5a3a00'; ctx.lineWidth = Math.max(1.2, s * 0.03);
+      rrect(ctx, cx - s * 0.075, cy - s * 0.02, s * 0.15, s * 0.13, s * 0.025); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy - s * 0.02, s * 0.05, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#5a3a00'; ctx.beginPath(); ctx.arc(cx, cy + s * 0.04, s * 0.02, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = '#3a3128'; ctx.lineWidth = lw; arch(ix); ctx.stroke();
+  }
+
+  // финиш панды: бирюзовое сердечко (другая форма, чем у золотой звезды)
+  function drawGoal2(ctx, x, y, s) {
+    var cx = x + s / 2, cy = y + s / 2;
+    var g = ctx.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 0.5);
+    g.addColorStop(0, 'rgba(120,255,235,0.85)'); g.addColorStop(0.5, 'rgba(60,230,210,0.35)'); g.addColorStop(1, 'rgba(60,230,210,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, s * 0.5, 0, TAU); ctx.fill();
+    var k = s * 0.3;
+    function heart(dx, dy) {
+      ctx.beginPath(); ctx.moveTo(cx + dx, cy + k * 0.95 + dy);
+      ctx.bezierCurveTo(cx - k * 1.35 + dx, cy + k * 0.1 + dy, cx - k * 1.0 + dx, cy - k * 0.95 + dy, cx + dx, cy - k * 0.4 + dy);
+      ctx.bezierCurveTo(cx + k * 1.0 + dx, cy - k * 0.95 + dy, cx + k * 1.35 + dx, cy + k * 0.1 + dy, cx + dx, cy + k * 0.95 + dy); ctx.closePath();
+    }
+    ctx.fillStyle = 'rgba(0,40,40,0.25)'; heart(s * 0.02, s * 0.03); ctx.fill();
+    ctx.fillStyle = TEAL; heart(0, 0); ctx.fill();
+    ctx.save(); heart(0, 0); ctx.clip();
+    ctx.fillStyle = TEAL_L; ctx.beginPath(); ctx.moveTo(cx, cy - k); ctx.lineTo(cx - k * 1.5, cy - k); ctx.lineTo(cx - k * 1.5, cy + k * 0.2); ctx.lineTo(cx, cy - k * 0.1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = TEAL_D; ctx.lineWidth = Math.max(1.8, s * 0.04); ctx.lineJoin = 'round'; heart(0, 0); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(cx - k * 0.5, cy - k * 0.35, s * 0.05, s * 0.028, -0.7, 0, TAU); ctx.fill();
+  }
+
   // булавка: канцелярская кнопка 33% клетки (шляпка, блик, игла, тень). Стоит целиком в одном углу клетки, где нет дороги
   // (не на линии сгиба), поэтому не закрывает ни дорогу, ни цель. wob - покачивание -1..1
   var PIN_CORNERS = [[0.79, 0.8, B.RIGHT | B.DOWN], [0.21, 0.8, B.LEFT | B.DOWN], [0.79, 0.22, B.RIGHT | B.UP], [0.21, 0.22, B.LEFT | B.UP]];
@@ -547,16 +712,16 @@
     }
     return best;
   }
-  function drawPin(ctx, x, y, s, wob, conn, small) {
-    var cr = pinCorner(conn || 0), Rh = clamp(Math.round(s * 0.45), 24, 26) / 2 * (small ? 0.72 : 1), nl = small ? 7 : 9, mg = small ? 1 : 3; // шляпка 24-26 px, игла 8-10 px
-    var px = (cr[0] > 0.5 ? x + s - Rh - mg : x + Rh + mg) + wob * s * 0.04;
-    var py = cr[1] > 0.5 ? y + s - Rh * 0.5 - nl * 0.83 - Rh * 0.55 : y + Rh + mg;
-    var ux = -0.55, uy = 0.83; // направление иглы: вниз-влево
+  function drawPin(ctx, x, y, s, wob, conn, small) { // одинаковая на всех клетках: правый верхний угол, шляпка ~45 % клетки, целиком внутри
+    var Rh = Math.max(9, s * 0.225), nl = Rh * 0.8;
+    var px = x + s - Rh * 1.3 + wob * s * 0.03, py = y + Rh * 1.3;
+    var ux = 0.6, uy = 0.8; // игла вниз-вправо, не уходит на центр клетки
+    var sx0 = px + ux * Rh * 0.55, sy0 = py + uy * Rh * 0.55, ex = px + ux * (Rh + nl), ey = py + uy * (Rh + nl);
     var sx0 = px + ux * Rh * 0.55, sy0 = py + uy * Rh * 0.55, ex = px + ux * (Rh + nl), ey = py + uy * (Rh + nl);
     // тень вниз-вправо
     ctx.fillStyle = 'rgba(25,12,5,0.34)';
     ctx.beginPath(); ctx.ellipse(px + Rh * 0.5, py + Rh * 0.62, Rh * 1.0, Rh * 0.72, 0.5, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(ex + 2, ey + 1.5); ctx.lineTo(px + 2, py + 3); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(25,12,5,0.3)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex + 1.5, ey + 1.5); ctx.lineTo(px + 1.5, py + 3); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(25,12,5,0.3)'; ctx.stroke();
     // игла
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#7d8793'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(ex, ey); ctx.stroke();
@@ -574,7 +739,7 @@
   }
 
   function pickDecor(h) {
-    var list = TH.decor, total = 0, i;
+    var list = TH.decor.filter(function (d) { return !d.nb; }), total = 0, i; // предметы, похожие на препятствия (nb), на доске не рисуются
     for (i = 0; i < list.length; i++) total += list[i].w;
     var v = (h >>> 8) % total;
     for (i = 0; i < list.length; i++) { if (v < list[i].w) return list[i]; v -= list[i].w; }
@@ -591,7 +756,7 @@
     var px = x + s * (((h >>> 12) & 1 ? 0.74 : 0.26) + (((h >>> 14) % 100) / 100 - 0.5) * 0.08);
     var by = y + s * (((h >>> 13) & 1 ? 0.88 : 0.56) + (((h >>> 20) % 100) / 100 - 0.5) * 0.06);
     ctx.save();
-    ctx.globalAlpha = DIM[cx + "," + cy] ? 0.25 : 0.78; // под стрелками выбранной линии декор приглушён
+    ctx.globalAlpha = DIM[cx + "," + cy] ? 0.2 : 0.6; // под стрелками выбранной линии декор приглушён
     ctx.translate(px, by); ctx.scale(0.75, 0.75); ctx.translate(-px, -by);
     ctx.lineCap = 'round';
     DECOR[d.k](ctx, px, by, s, d.c);
@@ -652,8 +817,9 @@
       drawWater(ctx, x, y, s, t);
       drawShore(ctx, board, cx, cy, x, y, s);
     } else groundTone(ctx, x, y, s, par, cx, cy);
+    if (cell.pin) { ctx.fillStyle = 'rgba(40,10,15,0.13)'; ctx.fillRect(x, y, s, s); } // затемняется только земля под дорогой
     if (ty === T.PATH) drawRoad(ctx, cell.conn, x, y, s, false);
-    else if (ty === T.START || ty === T.GOAL || ty === T.PORTAL) drawRoad(ctx, connectedMask(board, cx, cy), x, y, s, true);
+    else if (isPadType(ty)) drawRoad(ctx, connectedMask(board, cx, cy), x, y, s, true);
     else if (ty === T.BRIDGE) drawBridge(ctx, cell.conn, x, y, s);
     // фаска: светлый верх-лево, тёмный низ-право + тонкий шов
     var bw = Math.max(1, Math.min(2, s * 0.03));
@@ -665,9 +831,17 @@
 
   function drawTileObj(ctx, cell, x, y, s, t, board, cx, cy) {
     var ty = cell.type;
+    if (cell.pin) { // приколотая клетка слегка затемнена и обведена
+      var dk = (function (h) { var q = parseInt(h.slice(1), 16); return 0.3 * (q >> 16) + 0.59 * ((q >> 8) & 255) + 0.11 * (q & 255); })(TH.ground[0]) < 110;
+      ctx.strokeStyle = dk ? 'rgba(255,120,130,0.95)' : 'rgba(150,18,34,0.6)'; ctx.lineWidth = dk ? 2.5 : 2; ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+    }
     if (ty === T.START) drawFlag(ctx, x, y, s);
     else if (ty === T.GOAL) { if (!GOAL_TAKEN) drawGoal(ctx, x, y, s); }
     else if (ty === T.PORTAL) drawPortal(ctx, x, y, s);
+    else if (ty === TY_KEY) { if (!KEY_TAKEN) drawKey(ctx, x, y, s); else drawPad(ctx, x + s / 2, y + s / 2, s * 0.36, '#d8a21a'); }
+    else if (ty === TY_DOOR) drawDoor(ctx, x, y, s, DOOR_OPEN);
+    else if (ty === TY_START2) drawFlag(ctx, x, y, s, true);
+    else if (ty === TY_GOAL2) { if (!GOAL2_TAKEN) drawGoal2(ctx, x, y, s); }
     else if (ty === T.OBSTACLE) drawObstacle(ctx, x, y, s);
     else if (ty === T.EMPTY) drawDecor(ctx, x, y, s, cx, cy);
     if (cell.pin && !NOPIN) drawPin(ctx, x, y, s, pinWobble(cx, cy), cell.conn, ty !== T.EMPTY);
@@ -836,7 +1010,7 @@
       for (y = 0; y < b.h; y++) for (x = 0; x < b.w; x++) {
         if (!circleHitsRect(cx, cy, r, p.x + x * cs, p.y + y * cs, cs, cs)) continue;
         var cell = B.cell(b, x, y), ty = cell.type;
-        if (ty === T.START || ty === T.GOAL || ty === T.PORTAL) pen += 100;
+        if (isPadType(ty)) pen += 100;
         else if (ty === T.OBSTACLE) pen += 30;
         else if (ty === T.PATH || ty === T.BRIDGE) pen += cell.conn ? 25 : 0;
         if (cell.pin) pen += 10;
@@ -977,7 +1151,7 @@
 
   // ---------- герой ----------
   // r - радиус тела; (cx, cy) - центр тела. mood: 'idle' | 'happy' (руки вверх, радость)
-  function heroBody(ctx, cx, cy, r, mood, noShadow) {
+  function foxBody(ctx, cx, cy, r, mood, noShadow) {
     var happy = mood === 'happy', OR = '#ff9a3c', DK = '#b4561b', LT = '#ffc27a', CR = '#ffe6c4', sd, g;
     var lw = Math.max(1.4, r * 0.1);
     if (!noShadow) {
@@ -1031,18 +1205,142 @@
     ctx.fillStyle = '#5a2a10'; ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.02, r * 0.07, r * 0.05, 0, 0, TAU); ctx.fill();
   }
 
-  // герой для меню и карточек: (cx, cy) - центр тела, size - полная высота фигуры
-  function drawHero(ctx, cx, cy, size, mood) {
-    ctx.save();
-    heroBody(ctx, cx, cy, size * 0.4, mood === 'happy' ? 'happy' : 'idle', false);
+  function foldedStar(ctx, x, y, R, fill, stroke, lw) {
+    var i, a, rr;
+    ctx.beginPath();
+    for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; rr = i % 2 ? R * 0.45 : R; if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+
+  // наряды: рисуются поверх головы; (cx, cy) - центр тела, r - радиус. Глаза (±0.38r, -0.14r) не закрываются (кроме очков)
+  var OUTFITS = ['scarf', 'cap', 'bow', 'glasses', 'beanie', 'crown', 'wizard', 'star'];
+  function drawOutfit(ctx, cx, cy, r, id) {
+    var lw = Math.max(1.2, r * 0.09), DK = 'rgba(40,20,15,0.85)';
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = DK;
+    if (id === 'scarf') {
+      var a0 = 0.16 * Math.PI, a1 = 0.84 * Math.PI, sf = function (rr) { return rr; };
+      // хвостик: свисает спереди сбоку, не ниже ног
+      ctx.fillStyle = '#d63b41';
+      ctx.beginPath(); ctx.moveTo(cx + r * 0.3, cy + r * 0.8); ctx.lineTo(cx + r * 0.72, cy + r * 0.74); ctx.lineTo(cx + r * 0.8, cy + r * 1.14); ctx.lineTo(cx + r * 0.4, cy + r * 1.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffd9d6'; ctx.lineWidth = lw * 0.8;
+      ctx.beginPath(); ctx.moveTo(cx + r * 0.42, cy + r * 1.18); ctx.lineTo(cx + r * 0.41, cy + r * 1.28); ctx.moveTo(cx + r * 0.6, cy + r * 1.16); ctx.lineTo(cx + r * 0.6, cy + r * 1.26); ctx.moveTo(cx + r * 0.78, cy + r * 1.14); ctx.lineTo(cx + r * 0.79, cy + r * 1.24); ctx.stroke();
+      ctx.strokeStyle = DK; ctx.lineWidth = lw;
+      // полоса плотно обхватывает низ мордочки по кривой тела (под ртом)
+      ctx.fillStyle = '#e5484d';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.04, a0, a1, false); ctx.arc(cx, cy, r * 0.7, a1, a0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = lw * 0.9;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.87, 0.28 * Math.PI, 0.72 * Math.PI, false); ctx.stroke();
+    } else if (id === 'cap') {
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.9, cy - r * 0.5); ctx.bezierCurveTo(cx - r * 0.95, cy - r * 1.3, cx + r * 0.95, cy - r * 1.3, cx + r * 0.9, cy - r * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1f5fcf';
+      ctx.beginPath(); ctx.ellipse(cx + r * 0.5, cy - r * 0.5, r * 0.7, r * 0.15, 0.08, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy - r * 1.14, r * 0.1, 0, TAU); ctx.fill();
+    } else if (id === 'bow') {
+      var bx = cx + r * 0.52, by = cy - r * 0.98;
+      ctx.fillStyle = '#ff6fa5';
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - r * 0.5, by - r * 0.3); ctx.lineTo(bx - r * 0.5, by + r * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + r * 0.5, by - r * 0.3); ctx.lineTo(bx + r * 0.5, by + r * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0457f'; ctx.beginPath(); ctx.arc(bx, by, r * 0.17, 0, TAU); ctx.fill(); ctx.stroke();
+    } else if (id === 'glasses') {
+      ctx.strokeStyle = '#1b1b24'; ctx.lineWidth = Math.max(1.5, r * 0.1);
+      ctx.fillStyle = 'rgba(170,215,255,0.3)';
+      ctx.beginPath(); ctx.arc(cx - r * 0.38, cy - r * 0.12, r * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + r * 0.38, cy - r * 0.12, r * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.08, cy - r * 0.14); ctx.lineTo(cx + r * 0.08, cy - r * 0.14); ctx.moveTo(cx - r * 0.68, cy - r * 0.18); ctx.lineTo(cx - r * 0.95, cy - r * 0.26); ctx.moveTo(cx + r * 0.68, cy - r * 0.18); ctx.lineTo(cx + r * 0.95, cy - r * 0.26); ctx.stroke();
+    } else if (id === 'beanie') {
+      ctx.fillStyle = '#f5b942';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.92, cy - r * 0.46); ctx.bezierCurveTo(cx - r * 0.95, cy - r * 1.45, cx + r * 0.95, cy - r * 1.45, cx + r * 0.92, cy - r * 0.46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8505b'; rrect(ctx, cx - r * 0.96, cy - r * 0.62, r * 1.92, r * 0.26, r * 0.1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy - r * 1.2, r * 0.2, 0, TAU); ctx.fill(); ctx.stroke();
+    } else if (id === 'crown') {
+      ctx.fillStyle = '#ffcf33';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.55, cy - r * 0.72); ctx.lineTo(cx - r * 0.62, cy - r * 1.42); ctx.lineTo(cx - r * 0.25, cy - r * 1.1); ctx.lineTo(cx, cy - r * 1.52); ctx.lineTo(cx + r * 0.25, cy - r * 1.1); ctx.lineTo(cx + r * 0.62, cy - r * 1.42); ctx.lineTo(cx + r * 0.55, cy - r * 0.72); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(cx, cy - r * 0.9, r * 0.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(cx - r * 0.33, cy - r * 0.88, r * 0.07, 0, TAU); ctx.arc(cx + r * 0.33, cy - r * 0.88, r * 0.07, 0, TAU); ctx.fill();
+    } else if (id === 'wizard') {
+      ctx.fillStyle = '#6a4fd0';
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.78, cy - r * 0.6); ctx.quadraticCurveTo(cx - r * 0.2, cy - r * 1.3, cx + r * 0.55, cy - r * 2.0); ctx.quadraticCurveTo(cx + r * 0.5, cy - r * 1.2, cx + r * 0.78, cy - r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4a34a8'; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.6, r * 1.0, r * 0.18, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      foldedStar(ctx, cx + r * 0.1, cy - r * 1.05, r * 0.2, '#ffd23f', 'rgba(120,80,0,0.7)', lw * 0.6);
+    } else if (id === 'star') {
+      foldedStar(ctx, cx, cy - r * 1.55, r * 0.4, '#ffd23f', '#c98a00', lw);
+      ctx.fillStyle = '#fff6c4';
+      foldedStar(ctx, cx - r * 0.78, cy - r * 1.2, r * 0.14, '#fff6c4', '#e0b000', lw * 0.5);
+      foldedStar(ctx, cx + r * 0.78, cy - r * 1.25, r * 0.14, '#fff6c4', '#e0b000', lw * 0.5);
+    }
     ctx.restore();
   }
 
-  function drawCharacter(ctx, cx, cy, s, t, hop) {
+  // панда: тот же стиль, что у лисы, чёрно-белая, бирюзовый акцент (внутренность ушей, щёчки)
+  function pandaBody(ctx, cx, cy, r, mood, noShadow) {
+    var happy = mood === 'happy', W = '#f6f6f1', K = '#262a33', TL = '#2ec4b6', sd, g, lw = Math.max(1.4, r * 0.1);
+    if (!noShadow) { ctx.fillStyle = 'rgba(25,15,5,0.24)'; ctx.beginPath(); ctx.ellipse(cx + r * 0.2, cy + r * 1.12, r * 0.95, r * 0.27, 0, 0, TAU); ctx.fill(); }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = K;
+    ctx.beginPath(); ctx.ellipse(cx - r * 0.42, cy + r * 0.98, r * 0.3, r * 0.2, 0, 0, TAU); ctx.ellipse(cx + r * 0.42, cy + r * 0.98, r * 0.3, r * 0.2, 0, 0, TAU); ctx.fill();
+    for (sd = -1; sd <= 1; sd += 2) {
+      if (happy) {
+        var hx = cx + sd * r * 1.34, hy = cy - r * 1.0;
+        ctx.strokeStyle = K; ctx.lineWidth = r * 0.36;
+        ctx.beginPath(); ctx.moveTo(cx + sd * r * 0.8, cy + r * 0.02); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.fillStyle = K; ctx.beginPath(); ctx.arc(hx, hy, r * 0.22, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(cx + sd * r * 0.98, cy + r * 0.3, r * 0.2, r * 0.32, sd * 0.3, 0, TAU); ctx.fill();
+      }
+    }
+    for (sd = -1; sd <= 1; sd += 2) { // круглые чёрные уши, бирюзовая серединка
+      ctx.fillStyle = K; ctx.beginPath(); ctx.arc(cx + sd * r * 0.72, cy - r * 0.8, r * 0.36, 0, TAU); ctx.fill();
+      ctx.fillStyle = TL; ctx.beginPath(); ctx.arc(cx + sd * r * 0.72, cy - r * 0.8, r * 0.17, 0, TAU); ctx.fill();
+    }
+    g = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.45, r * 0.1, cx, cy, r * 1.08);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, W); g.addColorStop(1, '#d9d9d2');
+    ctx.fillStyle = g; ctx.strokeStyle = K; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = K; // пятна вокруг глаз
+    for (sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.ellipse(cx + sd * r * 0.4, cy - r * 0.1, r * 0.2, r * 0.28, sd * 0.4, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = 'rgba(46,196,182,0.5)';
+    ctx.beginPath(); ctx.ellipse(cx - r * 0.64, cy + r * 0.3, r * 0.14, r * 0.09, 0, 0, TAU); ctx.ellipse(cx + r * 0.64, cy + r * 0.3, r * 0.14, r * 0.09, 0, 0, TAU); ctx.fill();
+    if (happy) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.4, r * 0.1);
+      ctx.beginPath(); ctx.arc(cx - r * 0.4, cy - r * 0.06, r * 0.13, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + r * 0.4, cy - r * 0.06, r * 0.13, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.fillStyle = '#7a1f2f'; ctx.beginPath(); ctx.arc(cx, cy + r * 0.2, r * 0.24, 0, Math.PI); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx - r * 0.4, cy - r * 0.12, r * 0.1, r * 0.13, 0, 0, TAU); ctx.ellipse(cx + r * 0.4, cy - r * 0.12, r * 0.1, r * 0.13, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = K; ctx.beginPath(); ctx.arc(cx - r * 0.38, cy - r * 0.1, r * 0.05, 0, TAU); ctx.arc(cx + r * 0.42, cy - r * 0.1, r * 0.05, 0, TAU); ctx.fill();
+      ctx.strokeStyle = K; ctx.lineWidth = Math.max(1.2, r * 0.08);
+      ctx.beginPath(); ctx.arc(cx, cy + r * 0.12, r * 0.2, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    }
+    ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.12, r * 0.11, r * 0.07, 0, 0, TAU); ctx.fill();
+  }
+
+  function heroBody(ctx, cx, cy, r, mood, noShadow, kind, outfit) {
+    if (kind === 'panda') pandaBody(ctx, cx, cy, r, mood, noShadow); else foxBody(ctx, cx, cy, r, mood, noShadow);
+    if (outfit && OUTFITS.indexOf(outfit) >= 0) drawOutfit(ctx, cx, cy, r, outfit);
+  }
+
+  // границы фигуры героя относительно центра тела (cx, cy), с учётом наряда: { top, bottom, left, right }; top и left отрицательны
+  var OUTFIT_TOP = { scarf: 0, cap: 1.4, bow: 1.42, glasses: 0, beanie: 1.55, crown: 1.7, wizard: 2.1, star: 2.06 };
+  function heroBounds(size, outfit, kind) {
+    var r = size * 0.4, top = 1.34, bottom = 1.42, side = 1.6; // верх: уши; низ: тень под ногами; бока: поднятые руки
+    if (outfit === 'scarf') bottom = 1.42;
+    if (OUTFIT_TOP[outfit]) top = Math.max(top, OUTFIT_TOP[outfit]);
+    return { top: -top * r - 1, bottom: bottom * r + 1, left: -side * r - 1, right: side * r + 1 };
+  }
+
+  // герой для меню и карточек: (cx, cy) - центр тела, size - полная высота фигуры; outfit - id наряда, kind - 'fox' | 'panda'
+  function drawHero(ctx, cx, cy, size, mood, outfit, kind) {
+    ctx.save();
+    heroBody(ctx, cx, cy, size * 0.4, mood === 'happy' ? 'happy' : 'idle', false, kind, outfit);
+    ctx.restore();
+  }
+
+  function drawCharacter(ctx, cx, cy, s, t, hop, kind, outfit) {
     var r = s * 0.19;
     ctx.fillStyle = 'rgba(25,15,5,0.24)';
     ctx.beginPath(); ctx.ellipse(cx + r * 0.2, cy + r * 1.1 + hop, r * Math.max(0.5, 0.95 - hop / s), r * 0.28, 0, 0, TAU); ctx.fill();
-    heroBody(ctx, cx, cy - hop, r, 'idle', true);
+    heroBody(ctx, cx, cy - hop, r, 'idle', true, kind, outfit);
   }
 
   // ---------- остров-пьедестал: низкополигональный клин под листом ----------
@@ -1234,6 +1532,7 @@
       var pv = Math.floor(rnd() * tot);
       for (j = 0; j < TH.decor.length; j++) { if (pv < TH.decor[j].w) { dd = TH.decor[j]; break; } pv -= TH.decor[j].w; }
       if (world === 4) { dd = TH.decor[[0, 1, 0, 2, 0, 1, 0][i]]; if (dd.k === 'puff') ss *= 1.5; }
+      if (world === 6) { dd = [{ k: 'tuft', c: ['#6f9a48'] }, { k: 'tower', c: ['#b7aa92', '#8f8269', '#b5503c'] }, { k: 'banner', c: ['#5a4030', '#c8453a', '#ffd23f'] }, { k: 'tower', c: ['#b7aa92', '#8f8269', '#b5503c'] }, { k: 'tuft', c: ['#6f9a48'] }, { k: 'ruin', c: ['#ded2b8', '#a89a7e'] }, { k: 'tuft', c: ['#6f9a48'] }][i]; if (dd.k === 'tower') ss *= 0.8; }
       if (world === 0 && sp[0] === 0.2) { // в зелёном мире - домик
         DECOR.house(ctx, pt[0], pt[1], ss * 1.25, TH.decor[3].c);
       } else if (dd.k === "house") {
@@ -1253,6 +1552,12 @@
     ringPath(ring(1, 0)); ctx.save(); ctx.translate(0, 6); ctx.fillStyle = '#F6E9CC'; ctx.fill(); ctx.restore(); // кремовый оборот листа
     ringPath(ring(1, 0)); ctx.clip(); drawSurface();
     ctx.restore();
+    if (I.light) { // тёплый закатный свет слева-сверху
+      ctx.save(); ringPath(ring(0.98, 0)); ctx.clip();
+      var wl = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.6, cy + ry);
+      wl.addColorStop(0, I.light); wl.addColorStop(1, 'rgba(255,170,80,0)');
+      ctx.fillStyle = wl; ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2); ctx.restore();
+    }
     ctx.save(); ringPath(ring(0.9, 0)); ctx.clip();
     ctx.setLineDash([6, 4]); ctx.strokeStyle = TH.foldLine.cut; ctx.globalAlpha = 0.7; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(xf, yTopF); ctx.lineTo(xf, yBotF); ctx.stroke();
@@ -1268,10 +1573,10 @@
     return null;
   }
 
-  function charPosition(view) {
-    var route = view.route;
-    if (view.walk && route && route.length > 1) {
-      var seg = FW.Pathfinding.locate(route, view.walk.p), i = seg.i, fr = seg.fr;
+  function charPosition(view, second) {
+    var route = second ? view.route2 : view.route, walk = second ? view.walk2 : view.walk;
+    if (walk && route && route.length > 1) {
+      var seg = FW.Pathfinding.locate(route, walk.p), i = seg.i, fr = seg.fr;
       var a = cellCenter(view, route[i].x, route[i].y), b = cellCenter(view, route[i + 1].x, route[i + 1].y);
       if (seg.jump) { // портал: сжимается в первом, вырастает во втором
         var half = fr < 0.5, q = half ? 1 - fr * 2 : (fr - 0.5) * 2, e2 = q * q * (3 - 2 * q);
@@ -1281,7 +1586,7 @@
       var hop = Math.abs(Math.sin(fr * Math.PI)) * view.cs * 0.14;
       return { x: a.x + (b.x - a.x) * fr, y: a.y + (b.y - a.y) * fr + view.cs * 0.06, hop: hop, scale: 1 };
     }
-    var cell = view.walk && route && route.length ? route[route.length - 1] : findCell(view.state.board, T.START);
+    var cell = walk && route && route.length ? route[route.length - 1] : findCell(view.state.board, second ? TY_START2 : T.START);
     if (!cell) return null;
     var c = cellCenter(view, cell.x, cell.y);
     return { x: c.x, y: c.y + view.cs * 0.06, hop: 0, scale: 1 };
@@ -1380,14 +1685,18 @@
     }
 
     // персонаж: на неподвижной половине стоит всегда; на движущейся едет на листе и появляется на новой клетке в конце
-    var sc = findCell(fb, T.START), onMoving = false, tc = findCell(tb, T.START);
-    if (sc) {
-      onMoving = isV ? (movingFirst ? sc.x < k : sc.x >= k) : (movingFirst ? sc.y < k : sc.y >= k);
-      var alpha = onMoving ? fade : 1;
-      if (tc && alpha > 0.01) {
-        ctx.save(); ctx.globalAlpha = alpha;
-        drawCharacter(ctx, g.toPos.x + (tc.x + 0.5) * cs, g.toPos.y + (tc.y + 0.5) * cs + cs * 0.06, cs, t, 0);
-        ctx.restore();
+    var heroes = [{ ty: T.START, kind: 'fox', outfit: view.outfit }, { ty: TY_START2, kind: 'panda', outfit: null }], hi;
+    for (hi = 0; hi < 2; hi++) {
+      var hh0 = heroes[hi];
+      hh0.sc = findCell(fb, hh0.ty); hh0.tc = findCell(tb, hh0.ty); hh0.onMoving = false;
+      if (hh0.sc) {
+        hh0.onMoving = isV ? (movingFirst ? hh0.sc.x < k : hh0.sc.x >= k) : (movingFirst ? hh0.sc.y < k : hh0.sc.y >= k);
+        var alpha = hh0.onMoving ? fade : 1;
+        if (hh0.tc && alpha > 0.01) {
+          ctx.save(); ctx.globalAlpha = alpha;
+          drawCharacter(ctx, g.toPos.x + (hh0.tc.x + 0.5) * cs, g.toPos.y + (hh0.tc.y + 0.5) * cs + cs * 0.06, cs, t, 0, hh0.kind, hh0.outfit);
+          ctx.restore();
+        }
       }
     }
 
@@ -1433,14 +1742,16 @@
       outline(); ctx.fill();
       ctx.restore();
       // персонаж едет на листе
-      if (sc && onMoving) {
+      for (hi = 0; hi < 2; hi++) {
+        var hq = heroes[hi], sc = hq.sc;
+        if (!sc || !hq.onMoving) continue;
         var cu = isV ? g.fromPos.x + (sc.x + 0.5) * cs : g.fromPos.y + (sc.y + 0.5) * cs;
         var cv = isV ? g.fromPos.y + (sc.y + 0.5) * cs : g.fromPos.x + (sc.x + 0.5) * cs;
         var cp = mapPt(cu, cv);
         ctx.save();
         ctx.translate(cp[0], cp[1]);
         if (isV) ctx.scale(sx, 1); else ctx.scale(1, sx);
-        drawCharacter(ctx, 0, cs * 0.06, cs, t, 0);
+        drawCharacter(ctx, 0, cs * 0.06, cs, t, 0, hq.kind, hq.outfit);
         ctx.restore();
       }
     } else {
@@ -1489,7 +1800,7 @@
   // свечение вокруг дороги клетки (контур новой соединённой дороги в предпросмотре)
   function glowRoad(ctx, mask, x, y, s) {
     var cx = x + s / 2, cy = y + s / 2, dirs = [[B.UP, 0, -1], [B.RIGHT, 1, 0], [B.DOWN, 0, 1], [B.LEFT, -1, 0]];
-    ctx.save(); ctx.lineCap = 'round';
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip(); ctx.lineCap = 'butt'; // свечение не вылезает за клетку
     [[s * 0.72, 'rgba(255,236,110,0.28)'], [s * 0.6, 'rgba(255,240,130,0.85)']].forEach(function (pass) {
       ctx.strokeStyle = pass[1]; ctx.fillStyle = pass[1]; ctx.lineWidth = pass[0];
       ctx.beginPath();
@@ -1522,6 +1833,10 @@
         else if (ty === T.PORTAL) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawPortal(c2, x, y, cs); }
         else if (ty === T.GOAL) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawGoal(c2, x, y, cs); }
         else if (ty === T.START) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawCharacter(c2, x + cs / 2, y + cs / 2 + cs * 0.06, cs, 0, 0); }
+        else if (ty === TY_START2) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawCharacter(c2, x + cs / 2, y + cs / 2 + cs * 0.06, cs, 0, 0, 'panda'); }
+        else if (ty === TY_GOAL2) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawGoal2(c2, x, y, cs); }
+        else if (ty === TY_KEY) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawKey(c2, x, y, cs); }
+        else if (ty === TY_DOOR) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawDoor(c2, x, y, cs, false); }
       }
     }
   }
@@ -1556,9 +1871,29 @@
       var o = [[2, 0], [-2, 0], [0, 2], [0, -2], [1.4, 1.4], [-1.4, 1.4], [1.4, -1.4], [-1.4, -1.4]];
       ctx.globalAlpha = 0.9;
       for (i = 0; i < o.length; i++) ctx.drawImage(lb, 0, 0, W, H, o[i][0], o[i][1], view.cssW, view.cssH);
-      ctx.globalAlpha = 0.63;
+      ctx.globalAlpha = 0.97;
       ctx.drawImage(la, 0, 0, W, H, 0, 0, view.cssW, view.cssH);
       ctx.restore();
+      // потерянные дороги: клетка была проходимой (в любой из двух накладываемых), а стала непроходимой - бледный контур и красный крестик
+      var kk = mv.at;
+      for (j = 0; j < tb.h; j++) for (i = 0; i < tb.w; i++) {
+        var nc2 = B.cell(tb, i, j), colx = i + offC, rowy = j + offR;
+        if (!nc2 || B.isWalkable(nc2)) continue;
+        var sa = B.cell(bd, colx, rowy), sb = B.cell(bd, mv.axis === 'V' ? 2 * kk - 1 - colx : colx, mv.axis === 'H' ? 2 * kk - 1 - rowy : rowy);
+        var src = sa && B.isWalkable(sa) ? sa : (sb && B.isWalkable(sb) ? sb : null);
+        if (!src) continue;
+        var lx = tp.x + i * cs, ly = tp.y + j * cs, lcx = lx + cs / 2, lcy = ly + cs / 2, lcn = src === sb ? (mv.axis === 'V' ? B.mirrorV(src.conn) : B.mirrorH(src.conn)) : src.conn;
+        ctx.save(); ctx.beginPath(); ctx.rect(lx, ly, cs, cs); ctx.clip();
+        ctx.globalAlpha = 0.42;
+        if (src.type === T.PATH || src.type === T.BRIDGE) drawRoad(ctx, lcn, lx, ly, cs, false);
+        else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(lcx, lcy, cs * 0.28, 0, TAU); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.lineCap = 'round';
+        var cr2 = cs * 0.12;
+        [['#ffffff', 6], ['#e5303a', 3.2]].forEach(function (cc) {
+          ctx.strokeStyle = cc[0]; ctx.lineWidth = cc[1]; ctx.beginPath(); ctx.moveTo(lcx - cr2, lcy - cr2); ctx.lineTo(lcx + cr2, lcy + cr2); ctx.moveTo(lcx + cr2, lcy - cr2); ctx.lineTo(lcx - cr2, lcy + cr2); ctx.stroke();
+        });
+        ctx.restore();
+      }
       // граница приземления
       ctx.save();
       ctx.lineJoin = 'round'; ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 5; // белая подложка
@@ -1567,26 +1902,33 @@
       ctx.strokeRect(tp.x + 1.5, tp.y + 1.5, tb.w * cs - 3, tb.h * cs - 3);
       ctx.restore();
     }
-    // уезжающая половина приподнята: тень, копия на смещении, светлая кромка
-    var E = 40, ax, ay, aw, ah;
-    if (mv.axis === 'V') { ay = rg.y - E; ah = rg.h + 2 * E; if (first) { ax = rg.x - E; aw = E + rg.w; } else { ax = rg.x; aw = rg.w + E; } }
-    else { ax = rg.x - E; aw = rg.w + 2 * E; if (first) { ay = rg.y - E; ah = E + rg.h; } else { ay = rg.y; ah = rg.h + E; } }
+    // исходная (уезжающая) половина: яркость ~35 %, герои и цели тоже (герой затемняется в drawBoardView); светлая кромка
     ctx.save();
-    ctx.beginPath(); ctx.rect(ax, ay, aw, ah); ctx.rect(rg.x, rg.y, rg.w, rg.h); ctx.clip('evenodd');
-    ctx.shadowColor = 'rgba(25,12,0,0.55)'; ctx.shadowBlur = 14; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 8;
-    ctx.fillStyle = '#000'; ctx.fillRect(rg.x - 3, rg.y - 4, rg.w, rg.h);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(-3, -4);
-    ctx.beginPath(); ctx.rect(rg.x, rg.y, rg.w, rg.h); ctx.clip();
-    ctx.fillStyle = TH.paper; ctx.fillRect(rg.x, rg.y, rg.w, rg.h);
-    var pn2 = NOPIN; NOPIN = false;
-    drawTiles(ctx, bd, pos, cs, movCells(bd, mv), 0);
-    NOPIN = pn2;
-    ctx.restore();
-    ctx.save(); ctx.translate(-3, -4);
-    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1; ctx.strokeRect(rg.x + 1.5, rg.y + 2, rg.w - 1, rg.h - 1);
+    ctx.fillStyle = 'rgba(14,10,24,0.65)'; ctx.fillRect(rg.x, rg.y, rg.w, rg.h);
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(rg.x + 1, rg.y + 1, rg.w - 2, rg.h - 2);
+    ctx.restore();
+    // дуга-стрелка от линии сгиба в сторону движения: половина перелетает через линию
+    var isVp = mv.axis === 'V', dirp = first ? 1 : -1, hing = isVp ? pos.x + mv.at * cs : pos.y + mv.at * cs;
+    var ar = Math.min(cs * 0.9, (isVp ? rg.w : rg.h) * 0.45), lift = cs * 0.55, mid = isVp ? pos.y + bd.h * cs / 2 : pos.x + bd.w * cs / 2;
+    (function () { // ряд (столбец) без героев, целей, ключа, двери и портала - стрелка их не закрывает
+      var nL = isVp ? bd.h : bd.w, best = -1, bd2 = 1e9, q, u0 = Math.floor((hing - ar - (isVp ? pos.x : pos.y)) / cs), u1 = Math.floor((hing + ar - (isVp ? pos.x : pos.y)) / cs), u, bad;
+      for (q = 0; q < nL; q++) {
+        bad = false;
+        for (u = u0; u <= u1; u++) { var qc = isVp ? B.cell(bd, u, q) : B.cell(bd, q, u); if (qc && (qc.type === T.START || qc.type === T.GOAL || qc.type === TY_START2 || qc.type === TY_GOAL2 || qc.type === TY_KEY || qc.type === TY_DOOR || qc.type === T.PORTAL)) bad = true; }
+        if (!bad && Math.abs(q + 0.5 - nL / 2) < bd2) { bd2 = Math.abs(q + 0.5 - nL / 2); best = q; }
+      }
+      if (best >= 0) mid = (isVp ? pos.y : pos.x) + (best + 0.5) * cs;
+    })();
+    var sx0 = hing - dirp * ar, sx1 = hing + dirp * ar;
+    function P(u, v) { return isVp ? [u, v] : [v, u]; }
+    var pa = P(sx0, mid), pc = P(hing, mid - lift * 2), pb = P(sx1, mid), tg = [pb[0] - pc[0], pb[1] - pc[1]], tl = Math.sqrt(tg[0] * tg[0] + tg[1] * tg[1]) || 1, ux = tg[0] / tl, uy = tg[1] / tl;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    [['rgba(255,255,255,0.95)', 7], ['#FFAE22', 3.5]].forEach(function (st2) {
+      ctx.strokeStyle = st2[0]; ctx.fillStyle = st2[0]; ctx.lineWidth = st2[1];
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.quadraticCurveTo(pc[0], pc[1], pb[0], pb[1]); ctx.stroke();
+      var hl = 11 + (st2[1] > 5 ? 3 : 0);
+      ctx.beginPath(); ctx.moveTo(pb[0] + ux * (st2[1] > 5 ? 4 : 0), pb[1] + uy * (st2[1] > 5 ? 4 : 0)); ctx.lineTo(pb[0] - ux * hl - uy * hl * 0.6, pb[1] - uy * hl + ux * hl * 0.6); ctx.lineTo(pb[0] - ux * hl + uy * hl * 0.6, pb[1] - uy * hl - ux * hl * 0.6); ctx.closePath(); ctx.fill();
+    });
     ctx.restore();
   }
 
@@ -1612,9 +1954,27 @@
 
   // ---------- кэш статичной доски (остров, лист, земля, декор) ----------
   var SC = { cv: null, key: '', last: '' };
+  // герой уже прошёл через ключ (маршрут view.route/route2 до текущей точки walk/walk2 содержит клетку-ключ)
+  // у каждого героя свой ключ: дверь открывается перед тем, кто его взял; ключ исчезает, когда его взял последний, кому он нужен по маршруту
+  function keyPassed(view) {
+    var pairs = [[view.route, view.walk], [view.route2, view.walk2]], k, j, b = view.state.board, needy = 0, needyDone = 0, anyDone = 0, anyNeedyDone = 0;
+    for (k = 0; k < 2; k++) {
+      var rt = pairs[k][0], wk = pairs[k][1];
+      if (!rt || !wk || !rt.length) continue;
+      var idx = rt.length - 1, hasDoor = false, passed = false;
+      if (wk.p < 0.999 && rt.length > 1) { var sg = FW.Pathfinding.locate(rt, wk.p); idx = sg.i + (sg.fr >= 0.5 ? 1 : 0); }
+      for (j = 0; j < rt.length; j++) { var kc = B.cell(b, rt[j].x, rt[j].y); if (kc && kc.type === TY_DOOR) hasDoor = true; if (j <= idx && kc && kc.type === TY_KEY) passed = true; }
+      if (hasDoor) { needy++; if (passed) { needyDone++; anyNeedyDone++; } }
+      if (passed) anyDone++;
+    }
+    KEY_TAKEN = needy > 0 ? needyDone === needy : anyDone > 0;
+    DOOR_OPEN = needy > 0 ? anyNeedyDone > 0 : anyDone > 0;
+  }
+
   function drawStaticBoard(ctx, view) {
     var b = view.state.board, cs = view.cs, pos = view.pos, dpr = view.dpr || 1;
     GOAL_TAKEN = !!(view.walk && view.walk.p >= 0.999);
+    GOAL2_TAKEN = !!(view.walk2 && view.walk2.p >= 0.999); keyPassed(view);
     DIM = {}; DIMKEY = "";
     if (view.selected) {
       var da = arrowsFor(view, view.selected), dk, di, dj, dc0, dc1, dr0, dr1;
@@ -1625,7 +1985,7 @@
       }
       DIMKEY = Object.keys(DIM).join(";");
     }
-    var key = [B.serialize(b), cs, dpr, WORLD, LEVEL_SEED, view.cssH, pos.x, pos.y, GOAL_TAKEN, DIMKEY].join("|");
+    var key = [B.serialize(b), cs, dpr, WORLD, LEVEL_SEED, view.cssH, pos.x, pos.y, GOAL_TAKEN, GOAL2_TAKEN, KEY_TAKEN, DOOR_OPEN, DIMKEY].join("|");
     var prevNP = NOPIN; NOPIN = true;
     if (key !== SC.last) { // кадр меняется (анимация): рисуем напрямую, кэш не строим
       SC.last = key;
@@ -1658,19 +2018,23 @@
       if (cl.pin) drawPin(ctx, view.pos.x + c * cs, view.pos.y + r * cs, cs, pinWobble(c, r), cl.conn, cl.type !== T.EMPTY);
     }
 
-    // маршрут
-    if (view.route && view.route.length > 1) {
+    // маршруты: первого героя жёлтый, второго (панда) бирюзовый; могут идти одновременно, маршрут может повторять клетки
+    var rts = [[view.route, 'rgba(255,236,110,0.55)', 0.30], [view.route2, 'rgba(70,240,220,0.55)', 0.22]], ri;
+    for (ri = 0; ri < 2; ri++) {
+      var rt = rts[ri][0];
+      if (!rt || rt.length <= 1) continue;
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(255,236,110,0.55)'; ctx.lineWidth = cs * 0.30;
+      ctx.strokeStyle = rts[ri][1]; ctx.lineWidth = cs * rts[ri][2];
       ctx.beginPath();
-      for (i = 0; i < view.route.length; i++) {
-        var q = cellCenter(view, view.route[i].x, view.route[i].y);
-        if (i === 0 || FW.Pathfinding.isJump(view.route[i - 1], view.route[i])) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+      for (i = 0; i < rt.length; i++) {
+        var q = cellCenter(view, rt[i].x, rt[i].y);
+        if (i === 0 || FW.Pathfinding.isJump(rt[i - 1], rt[i])) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
       }
       ctx.stroke();
       ctx.restore();
     }
+
 
     var pm0 = view.previewMove || view.hoverMove; LINE_A = (pm0 && FW.Folding.canFold(st, pm0)) ? 0.3 : 1;
     // линии сгиба (линии, которые нельзя сложить ни в одну сторону, приглушены)
@@ -1694,7 +2058,7 @@
     }
 
     // половина, которая СЕЙЧАС поедет (свайп начат / нажата или под курсором кнопка): реальный результат сгиба
-    var pm = view.previewMove || view.hoverMove;
+    var pm = view.previewMove || view.hoverMove, pmv = pm;
     if (pm && FW.Folding.canFold(st, pm)) drawPreview(ctx, view, pm);
 
     if (!view.previewMove) { // на свайпе стрелки скрыты
@@ -1716,12 +2080,36 @@
     }
 
     // персонаж
-    var cp = charPosition(view);
-    if (cp && cp.scale > 0.03) {
-      ctx.save(); ctx.translate(cp.x, cp.y); ctx.scale(cp.scale, cp.scale);
-      drawCharacter(ctx, 0, 0, cs, t, cp.hop);
-      ctx.restore();
+    for (var who = 0; who < 2; who++) {
+      var cp = charPosition(view, who === 1);
+      if (who === 1 && !findCell(b, TY_START2)) continue;
+      if (cp && cp.scale > 0.03) {
+        var dimH = 1, hc = findCell(b, who === 1 ? TY_START2 : T.START);
+        if (pmv && hc && !(view.walk && who === 0) && !(view.walk2 && who === 1) && FW.Folding.canFold(st, pmv)) {
+          var mc = movCells(b, pmv);
+          if (hc.x >= mc.c0 && hc.x < mc.c1 && hc.y >= mc.r0 && hc.y < mc.r1) dimH = 0.35; // герой исходной половины приглушён
+        }
+        ctx.save(); ctx.globalAlpha = dimH; ctx.translate(cp.x, cp.y); ctx.scale(cp.scale, cp.scale);
+        drawCharacter(ctx, 0, 0, cs, t, cp.hop, who === 1 ? 'panda' : 'fox', who === 1 ? null : view.outfit);
+        ctx.restore();
+      }
     }
+  }
+
+  // одна клетка для палитры редактора: symbol - символ карты или 'pin'; рисует в (x, y) размером size
+  function drawTile(ctx, symbol, x, y, size, world) {
+    var prev = TH, prevSeed = LEVEL_SEED, prevW = WORLD, pn = NOPIN, kt = KEY_TAKEN, dop = DOOR_OPEN, g2 = GOAL2_TAKEN, gt = GOAL_TAKEN;
+    TH = FW.Themes.get(world || 0); WORLD = world || 0; LEVEL_SEED = 3; NOPIN = false; KEY_TAKEN = false; DOOR_OPEN = false; GOAL2_TAKEN = false; GOAL_TAKEN = false;
+    ctx.save();
+    try {
+      var pin = symbol === 'pin', bd = B.parseMap([pin ? '.' : symbol], pin ? [{ x: 0, y: 0 }] : undefined), cl = B.cell(bd, 0, 0);
+      ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+      drawTileBase(ctx, cl, x, y, size, 0, 0, bd, 0, 0);
+      drawTileObj(ctx, cl, x, y, size, 0, bd, 0, 0);
+      if (symbol === 'S' || symbol === 's') drawCharacter(ctx, x + size / 2, y + size / 2 + size * 0.06, size, 0, 0, symbol === 's' ? 'panda' : 'fox');
+    } catch (e) { ctx.fillStyle = '#c33'; ctx.fillRect(x, y, size, size); }
+    ctx.restore();
+    TH = prev; LEVEL_SEED = prevSeed; WORLD = prevW; NOPIN = pn; KEY_TAKEN = kt; DOOR_OPEN = dop; GOAL2_TAKEN = g2; GOAL_TAKEN = gt;
   }
 
   // мини-иконка мира для меню: плитка земли с дорожкой, препятствием и декором (рисуется на маленьком canvas)
@@ -1755,7 +2143,7 @@
   }
 
   FW.Renderer = {
-    render: render, drawIcon: drawIcon, drawIsland2D: drawIsland2D, drawHero: drawHero, islandHeroSpot: islandHeroSpot, centerPos: centerPos, fitCs: fitCs, foldGeometry: foldGeometry, cellCenter: cellCenter,
+    render: render, drawTile: drawTile, heroBounds: heroBounds, drawIcon: drawIcon, drawIsland2D: drawIsland2D, drawHero: drawHero, islandHeroSpot: islandHeroSpot, centerPos: centerPos, fitCs: fitCs, foldGeometry: foldGeometry, cellCenter: cellCenter,
     lineGeometry: lineGeometry, arrowAnchor: arrowAnchor, arrowsFor: arrowsFor, arrowFor: arrowFor, hitLine: hitLine,
     moveRegion: moveRegion, sameLine: sameLine, margin: margin
   };

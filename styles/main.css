@@ -6,7 +6,7 @@
   --orange: #ffae22; --orangeEdge: #c77a00;
 }
 html, body {
-  margin: 0; height: 100%; overflow: hidden;
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   color: #3b2a14;
   -webkit-user-select: none; user-select: none;
@@ -385,3 +385,186 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .world-card.locked { box-shadow: none; }
 .world-card.locked .wc-scene { opacity: 0.47; }
 .world-card.locked .wc-note .svgi { width: 20px; height: 20px; flex-basis: 20px; }
+
+/* ---------- версия 7: меню-сетка, уровень дня, наряды, редактор, окна по режимам ---------- */
+.menu-btns > .big-btn { margin-top: 10px; }
+.menu-btns > .big-btn:first-child { margin-top: 0; }
+.daily-btn { min-height: 58px; gap: 12px; justify-content: flex-start; padding: 0 16px; }
+.daily-btn .play-txt { flex: 1 1 auto; text-align: left; }
+.daily-btn .play-txt small { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+.daily-mark { width: 30px; height: 30px; border-radius: 50%; background: #3fae5a; color: #fff; }
+.daily-mark .svgi { width: 20px; height: 20px; stroke-width: 3; }
+.menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.tile-btn {
+  min-height: 62px; min-width: 0; padding: 6px 2px; border: 0; border-radius: 16px; background: var(--accent); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: bold;
+  box-shadow: 0 4px 0 var(--accentBorder), 0 8px 12px rgba(30, 20, 5, 0.2);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.tile-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accentBorder), 0 2px 4px rgba(30, 20, 5, 0.2); }
+.tile-btn .tl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-btn .svgi { width: 24px; height: 24px; }
+@media (max-height: 620px) { .daily-btn { min-height: 52px; } .tile-btn { min-height: 56px; } .menu-btns > .big-btn { margin-top: 8px; } .menu-grid { margin-top: 8px; } }
+
+#panelWin .btn-row { gap: 8px; }
+#panelWin .btn-row .big-btn { flex-direction: column; gap: 3px; min-height: 58px; padding: 4px 4px; font-size: 14px; }
+#panelWin .btn-row .big-btn span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#winMsg { white-space: pre-line; font-size: 15px; line-height: 1.3; }
+#winMsg.hidden { display: none; }
+#panelPause .btn-row .big-btn span:last-child { white-space: nowrap; }
+
+.center-note { text-align: center; margin: 8px 0; font-weight: bold; font-size: 15px; color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+.center-note.small { font-size: 13px; font-weight: normal; opacity: 0.9; }
+.icon-btn.small { width: 44px; height: 44px; border-radius: 14px; }
+.big-btn.small { width: auto; min-height: 44px; margin-top: 0; padding: 0 12px; font-size: 14px; }
+.big-btn.small.danger { color: #8a2e14; }
+
+/* наряды */
+.outfit-stage { display: flex; justify-content: center; margin-top: 4px; }
+#outfitHero { display: block; }
+#outfitGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.outfit-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 8px 4px 8px; min-height: 124px;
+  border: 3px solid var(--accentBorder); border-radius: 18px; background: var(--accent); color: var(--ink);
+  box-shadow: 0 4px 0 var(--accentBorder), 0 8px 12px rgba(30, 20, 5, 0.18); font-size: 13px; font-weight: bold;
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.outfit-card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accentBorder); }
+.outfit-card canvas { width: 84px; height: 74px; display: block; }
+.outfit-card.on { border-color: var(--orangeEdge); background: #ffe7a8; }
+.outfit-card.locked { opacity: 0.8; background: rgba(255, 250, 235, 0.55); box-shadow: none; }
+.oc-name { min-height: 16px; }
+.oc-sub { font-size: 12px; font-weight: normal; line-height: 1.2; }
+.outfit-card.locked .oc-sub { min-height: 30px; display: flex; align-items: center; }
+
+/* редактор */
+.ed-size { display: flex; gap: 10px; justify-content: space-between; margin: 6px 0 10px; }
+.stepper { flex: 1 1 0; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; justify-items: center; gap: 2px 4px; font-weight: bold; font-size: 13px; }
+.stepper .st-lbl { grid-column: 1 / -1; }
+.stepper output { min-width: 18px; text-align: center; font-size: 17px; }
+.ed-board { display: flex; justify-content: center; }
+#edCanvas, #frCanvas { display: block; touch-action: none; }
+#frCanvas { touch-action: auto; }
+.ed-palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0; }
+.pick {
+  min-width: 44px; min-height: 44px; padding: 3px; border: 3px solid var(--accentBorder); border-radius: 12px; background: rgba(255, 250, 235, 0.8);
+  display: flex; align-items: center; justify-content: center; color: var(--ink);
+}
+.pick canvas { display: block; }
+.pick.on { border-color: var(--orangeEdge); background: #ffe7a8; box-shadow: 0 0 0 2px var(--orange); }
+.ed-theme { display: flex; align-items: center; gap: 8px; margin: 6px 0 12px; }
+.ed-theme-name { flex: 1 1 auto; text-align: center; font-weight: bold; font-size: 16px; display: flex; flex-direction: column; line-height: 1.15; }
+.ed-theme-name small { font-size: 12px; font-weight: normal; opacity: 0.85; }
+#screenEditor .btn-row, #screenEditor > .screen-body > .big-btn { margin-top: 10px; }
+#screenEditor .btn-row .big-btn { margin-top: 0; }
+#screenEditor #edActions .big-btn { flex-direction: column; gap: 2px; min-height: 58px; font-size: 14px; padding: 4px; }
+.ed-msg { min-height: 24px; margin: 8px 0 0; text-align: center; font-weight: bold; font-size: 15px; }
+.ed-msg.ok { color: #1f6a34; }
+.ed-msg.bad { color: #8a2e14; }
+.ed-h { margin: 18px 0 8px; font-size: 17px; text-align: center; }
+.ed-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 14px; background: rgba(255, 250, 235, 0.75); border: 2px solid var(--accentBorder); }
+.er-name { flex: 1 1 auto; font-weight: bold; font-size: 14px; min-width: 0; }
+#frInfo { margin: 12px 0; font-size: 17px; }
+
+/* запасное поле «Поделиться» */
+#shareModal { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 40; background: rgba(30, 20, 5, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.share-card { width: 100%; max-width: 380px; padding: 16px; border-radius: 22px; background: var(--tip, #fffbe8); border: 3px solid var(--tipBorder, #d9b46a); color: var(--ink); text-align: center; font-weight: bold; }
+.share-card p { margin: 0 0 10px; }
+#shareText { width: 100%; padding: 10px; border-radius: 12px; border: 2px solid var(--accentBorder); font-family: inherit; font-size: 15px; line-height: 1.35; color: #3b2a14; background: #fff; resize: none; -webkit-user-select: text; user-select: text; }
+.share-card .big-btn { margin-top: 12px; }
+
+@media (min-width: 900px) {
+  .daily-btn { min-height: 74px; } .daily-btn .play-txt small { font-size: 16px; }
+  .tile-btn { min-height: 84px; font-size: 17px; } .tile-btn .svgi { width: 30px; height: 30px; }
+  .menu-btns > .big-btn { margin-top: 14px; } .menu-grid { gap: 12px; margin-top: 14px; }
+  #screenEditor .screen-body, #screenOutfits .screen-body, #screenFriend .screen-body { max-width: 560px; }
+}
+@media (prefers-reduced-motion: reduce) { .tile-btn, .outfit-card { transition: none; } }
+.ed-msg:not(:empty), .ed-h, #edList > .center-note, #outfitStars, #frInfo { background: var(--bar); border-radius: 14px; padding: 6px 12px; }
+#edList > .center-note { text-shadow: none; }
+.center-note.small { background: var(--bar); border-radius: 12px; padding: 5px 12px; opacity: 1; text-shadow: none; font-weight: bold; }
+
+/* наряды: одинаковые карточки, закрытые - непрозрачные и приглушённые */
+.outfit-card { position: relative; height: 128px; min-height: 0; padding: 6px 4px; justify-content: flex-start; }
+.outfit-card.locked { opacity: 1; background: #ddd2b8; border-color: #b3a27c; color: #4a3a1c; box-shadow: 0 3px 0 #b3a27c; }
+.outfit-card.locked .oc-sub { min-height: 0; display: block; }
+.outfit-card .oc-sub { min-height: 30px; color: #4a3a1c; }
+.oc-lock { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: #4a3a1c; color: #fff; display: flex; align-items: center; justify-content: center; }
+.oc-lock .svgi { width: 14px; height: 14px; }
+#outfitGrid { gap: 8px; }
+@media (max-height: 700px) { #outfitHero { width: 112px !important; height: 84px !important; } .outfit-card { height: 120px; } .outfit-card canvas { height: 66px; width: 74px; } #outfitStars { margin: 4px 0; } }
+
+/* редактор: закреплённая нижняя панель, компактные ряды, крупная палитра */
+.stepper { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 2px; }
+.stepper .st-mid { text-align: center; font-size: 14px; white-space: nowrap; }
+.stepper output { font-size: 16px; }
+.ed-size { margin: 4px 0 8px; }
+.ed-bar { flex: 0 0 auto; display: flex; gap: 8px; width: calc(100% - 20px); max-width: 540px; margin: 0 auto 10px; padding: 8px; align-self: center;
+  background: var(--bar); border-radius: 20px; border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 3px 0 var(--barLine), 0 8px 16px rgba(20, 10, 0, 0.18); }
+.ed-bar .big-btn { margin-top: 0; min-height: 52px; font-size: 16px; flex: 1 1 0; width: auto; padding: 0 8px; }
+.ed-bar .big-btn.primary { min-height: 52px; font-size: 17px; }
+.ed-bar #btnEdUndo { flex: 0 0 auto; }
+.ed-tool { margin: 8px 0 4px; text-align: center; font-size: 19px; font-weight: bold; min-height: 26px; }
+.ed-palette { gap: 6px; margin: 4px 0 10px; }
+.pick { padding: 0; overflow: hidden; aspect-ratio: 1; min-height: 44px; border-width: 3px; }
+.pick canvas { width: 100%; height: 100%; }
+.ed-theme-name { flex-direction: row; justify-content: center; font-size: 15px; }
+#screenEditor > .screen-body { padding-bottom: 12px; }
+#screenEditor .btn-row .big-btn { flex-direction: row; min-height: 50px; }
+.oc-name { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 660px) { .outfit-card { height: 112px; } .outfit-card canvas { height: 62px; width: 70px; } #outfitHero { width: 100px !important; height: 76px !important; } .center-note.small { margin: 4px 0; } }
+
+/* критика, круг 1 */
+.oc-text { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 0; }
+.outfit-card .oc-sub { min-height: 0; }
+.outfit-card.locked .oc-sub { display: block; }
+.lv-node .mini { background: rgba(255, 250, 235, 0.88); border-radius: 10px; padding: 1px 5px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+#starsBox { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; }
+#starsCap { font-size: 10px; font-weight: bold; line-height: 1; margin-top: 1px; color: var(--ink); opacity: 0.85; }
+.ed-palette { grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.pick { aspect-ratio: auto; height: 46px; min-height: 44px; }
+.pick canvas { height: 100%; width: auto; max-width: 100%; margin: 0 auto; object-fit: contain; }
+.ed-tool { margin: 4px 0 2px; min-height: 24px; }
+#screenFriend .screen-body { display: flex; flex-direction: column; justify-content: center; }
+#screenFriend .ed-board { margin-bottom: 4px; }
+
+/* редактор: на телефоне обёртки прозрачны, порядок задан order (как раньше) */
+#screenEditor > .screen-body { display: flex; flex-direction: column; }
+.ed-cols { display: contents; }
+.ed-o1 { order: 1; } .ed-o2 { order: 2; } .ed-o3 { order: 3; } .ed-o4 { order: 4; } .ed-o5 { order: 5; } .ed-o6 { order: 6; }
+.ed-o7 { order: 7; } .ed-o8 { order: 8; } .ed-o9 { order: 9; } .ed-o10 { order: 10; } .ed-o11 { order: 11; }
+#screenEditor > .screen-body > * { flex: 0 0 auto; }
+
+@media (min-width: 900px) {
+  #screenEditor .screen-body { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 12px 36px; align-items: start; align-content: start; }
+  .ed-cols { display: flex; flex-direction: column; min-width: 0; }
+  .ed-left .ed-board { margin: 6px 0; }
+  .ed-palette { grid-template-columns: repeat(6, 60px); gap: 8px; justify-content: center; }
+  .pick { height: 60px; width: 60px; min-height: 60px; }
+  .pick canvas { width: 100%; height: 100%; }
+  .ed-right .ed-tool { margin-top: 0; }
+  #screenOutfits .screen-body { max-width: 760px; }
+  #screenFriend .screen-body { max-width: 720px; }
+  #outfitGrid { gap: 12px; margin: 6px 0; }
+  .outfit-card { height: 150px; }
+  .outfit-card canvas { width: 120px; height: 104px; }
+}
+@media (max-width: 899px) {
+  #screenEditor #edHelp { margin: 0 0 4px; }
+  #screenEditor .ed-size { margin: 0 0 4px; }
+  #screenEditor .ed-theme { margin: 2px 0 8px; }
+  #screenEditor .ed-palette { margin: 2px 0 4px; }
+  #screenEditor .ed-tool { margin: 2px 0 0; }
+}
+/* редактор: чистый нижний край области прокрутки; рисунок плитки на всю кнопку */
+#screenEditor > .screen-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); padding-bottom: 20px; }
+.pick canvas { width: 100%; height: 100%; max-width: none; object-fit: cover; margin: 0; }
+/* нижняя панель редактора: отмена - значок, всё внутри панели */
+.ed-bar { box-sizing: border-box; min-width: 0; }
+.ed-bar .big-btn { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ed-bar #btnEdUndo { flex: 0 0 52px; width: 52px; padding: 0; }
+.ed-bar #btnEdCheck:not(.primary) { background: var(--accent); color: var(--ink); box-shadow: 0 4px 0 var(--accentBorder); border-color: var(--accentBorder); }
+.pick canvas.contain { object-fit: contain; }
+.ed-bar #btnEdCheck, .ed-bar #btnEdPlay { font-size: 15px; gap: 4px; padding: 0 4px; }
+/* подзаголовок меню: светлая плашка по ширине текста, читается на любом небе */
+.subtitle { display: block; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; background: var(--bar); border-radius: 14px; padding: 4px 14px; text-shadow: none; }

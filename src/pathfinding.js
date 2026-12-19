@@ -1,5 +1,7 @@
 // pathfinding.js - поиск маршрута start -> goal (BFS). Без DOM.
 // Порталы: если на доске ровно два портала, из одного можно за один шаг перейти в другой.
+// Ключ/дверь: BFS идёт по состояниям (клетка, есть ли ключ); в дверь можно войти только с ключом.
+// Маршрут может повторять клетки (зашёл за ключом в тупик и вернулся).
 (function (FW) {
   'use strict';
   var B = FW.Board;
@@ -20,24 +22,29 @@
     return found.length === 2 ? found : null;
   }
 
-  // -> массив {x,y} от start до goal включительно, либо null.
-  // Прыжок через портал - две подряд идущие клетки порталов (не соседние).
-  function findRoute(board) {
-    var w = board.w, h = board.h, start = -1, goal = -1, i;
-    for (i = 0; i < board.cells.length; i++) {
-      if (board.cells[i].type === B.TYPES.START && start < 0) start = i;
-      if (board.cells[i].type === B.TYPES.GOAL && goal < 0) goal = i;
-    }
+  function findType(board, type) {
+    for (var i = 0; i < board.cells.length; i++) if (board.cells[i].type === type) return i;
+    return -1;
+  }
+
+  // Общий BFS: маршрут от клетки с типом startType до клетки с типом goalType или null.
+  // Состояние = клетка * 2 + (1, если ключ уже взят). Порядок обхода тот же, что и без ключей.
+  function search(board, startType, goalType) {
+    var w = board.w, h = board.h, n = board.cells.length;
+    var start = findType(board, startType), goal = findType(board, goalType);
     if (start < 0 || goal < 0) return null;
     var pair = portalPair(board);
+    var KEY = B.TYPES.KEY, DOOR = B.TYPES.DOOR;
 
-    var prev = [];
-    for (i = 0; i < board.cells.length; i++) prev.push(-2); // -2 не посещена
-    prev[start] = -1;
-    var queue = [start], head = 0;
+    var prev = [], i;
+    for (i = 0; i < n * 2; i++) prev.push(-2); // -2 не посещено, -1 начало
+    var s0 = start * 2 + (board.cells[start].type === KEY ? 1 : 0);
+    prev[s0] = -1;
+    var queue = [s0], head = 0, found = -1;
     while (head < queue.length) {
-      var cur = queue[head++];
-      if (cur === goal) break;
+      var st = queue[head++];
+      var cur = st >> 1, hasKey = st & 1;
+      if (cur === goal) { found = st; break; }
       var cx = cur % w, cy = (cur - cx) / w;
       var a = board.cells[cur];
       for (var k = 0; k < DIRS.length; k++) {
@@ -46,25 +53,45 @@
         var nx = cx + dir.dx, ny = cy + dir.dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         var ni = ny * w + nx;
-        if (prev[ni] !== -2) continue;
         var b = board.cells[ni];
         if (!B.isWalkable(b)) continue;
         if (!(b.conn & B.opposite(dir.d))) continue;
-        prev[ni] = cur;
-        queue.push(ni);
+        if (b.type === DOOR && !hasKey) continue;
+        var ns = ni * 2 + (hasKey || b.type === KEY ? 1 : 0);
+        if (prev[ns] !== -2) continue;
+        prev[ns] = st;
+        queue.push(ns);
       }
       if (pair && (cur === pair[0] || cur === pair[1])) {
         var other = cur === pair[0] ? pair[1] : pair[0];
-        if (prev[other] === -2) { prev[other] = cur; queue.push(other); }
+        var os = other * 2 + hasKey;
+        if (prev[os] === -2) { prev[os] = st; queue.push(os); }
       }
     }
-    if (prev[goal] === -2) return null;
+    if (found < 0) return null;
     var route = [];
-    for (var p = goal; p !== -1; p = prev[p]) {
-      route.push({ x: p % w, y: (p - (p % w)) / w });
+    for (var p = found; p !== -1; p = prev[p]) {
+      var c = p >> 1;
+      route.push({ x: c % w, y: (c - (c % w)) / w });
     }
     route.reverse();
     return route;
+  }
+
+  // -> массив {x,y} от start до goal включительно (первый герой), либо null.
+  // Прыжок через портал - две подряд идущие клетки порталов (не соседние).
+  function findRoute(board) {
+    return search(board, B.TYPES.START, B.TYPES.GOAL);
+  }
+
+  // -> { a: маршрут первого героя | null, b: маршрут второго героя | null | undefined }.
+  // b === undefined, если на доске нет ни start2, ни goal2; null, если пара есть (или неполна), но маршрута нет.
+  function findRoutes(board) {
+    var res = { a: findRoute(board), b: undefined };
+    if (findType(board, B.TYPES.START2) >= 0 || findType(board, B.TYPES.GOAL2) >= 0) {
+      res.b = search(board, B.TYPES.START2, B.TYPES.GOAL2);
+    }
+    return res;
   }
 
   // шаг маршрута между несоседними клетками - прыжок через портал
@@ -88,5 +115,5 @@
     return { i: 0, fr: 0, jump: false };
   }
 
-  FW.Pathfinding = { findRoute: findRoute, isJump: isJump, routeUnits: routeUnits, locate: locate };
+  FW.Pathfinding = { findRoute: findRoute, findRoutes: findRoutes, isJump: isJump, routeUnits: routeUnits, locate: locate };
 })(window.FW = window.FW || {});

@@ -7,7 +7,62 @@
   var VERSION = 1;
 
   function defaultSettings() { return { music: 0.7, sfx: 0.8, vibration: true, language: null, tutorialSeen: {} }; }
-  var TUT_KEYS = ['t1', 't2', 't8', 't10', 't21', 't31'];
+  var TUT_KEYS = ['t1', 't2', 't8', 't10', 't21', 't31', 't41', 't51'];
+  var OUTFIT_IDS = ['scarf', 'cap', 'bow', 'glasses', 'beanie', 'crown', 'wizard', 'star'];
+  var MAX_CUSTOM = 20;
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function cleanInt(v, max) { v = Math.floor(Number(v)); return isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; }
+  function cleanDay(v) { return (typeof v === 'string' && DATE_RE.test(v)) ? v : null; }
+  function defaultDaily() { return { lastDay: null, streak: 0, bestStreak: 0, bestDay: null, bestFolds: 0 }; }
+  function cleanDaily(d) {
+    var r = defaultDaily();
+    if (!d || typeof d !== 'object') return r;
+    r.lastDay = cleanDay(d.lastDay); r.bestDay = cleanDay(d.bestDay);
+    r.streak = cleanInt(d.streak, 9999); r.bestStreak = Math.max(cleanInt(d.bestStreak, 9999), r.streak); r.bestFolds = cleanInt(d.bestFolds, 99);
+    if (!r.lastDay) { r.streak = 0; }
+    return r;
+  }
+  function cleanOutfit(v) { return OUTFIT_IDS.indexOf(v) >= 0 ? v : null; }
+  function cleanCustom(v) {
+    var r = [], seen = {};
+    if (!Array.isArray(v)) return r;
+    for (var i = 0; i < v.length && r.length < MAX_CUSTOM; i++) {
+      var c = v[i];
+      if (!c || typeof c.code !== 'string' || !/^[A-Za-z0-9_-]{4,64}$/.test(c.code) || seen[c.code]) continue;
+      seen[c.code] = true;
+      r.push({ code: c.code, folds: Math.max(1, cleanInt(c.folds, 99)) });
+    }
+    return r;
+  }
+  // черновик редактора: проверяется при чтении; null, если что-то не так
+  var DRAFT_SYMS = '.#~SGO\u2500\u2502\u250c\u2510\u2514\u2518\u251c\u2524\u252c\u2534\u253c=\u2016KDsg';
+  function cleanDraft(d) {
+    try {
+      if (!d || typeof d !== 'object' || !Array.isArray(d.map) || d.map.length < 3 || d.map.length > 6) return null;
+      var h = d.map.length, w = (typeof d.map[0] === 'string') ? d.map[0].length : 0, y, x;
+      if (w < 3 || w > 6) return null;
+      for (y = 0; y < h; y++) {
+        if (typeof d.map[y] !== 'string' || d.map[y].length !== w) return null;
+        for (x = 0; x < w; x++) if (DRAFT_SYMS.indexOf(d.map[y].charAt(x)) < 0) return null;
+      }
+      var world = Math.floor(Number(d.world));
+      if (!isFinite(world) || world < 0 || world > 7) return null;
+      var pins = [], lines = [], i, seen = {};
+      if (!Array.isArray(d.pins) || !Array.isArray(d.lines) || d.pins.length > 36 || d.lines.length > 10) return null;
+      for (i = 0; i < d.pins.length; i++) {
+        var p = d.pins[i];
+        if (!p || !(p.x >= 0 && p.x < w && p.y >= 0 && p.y < h) || p.x !== Math.floor(p.x) || p.y !== Math.floor(p.y)) return null;
+        if (!seen[p.x + ',' + p.y]) { seen[p.x + ',' + p.y] = true; pins.push({ x: p.x, y: p.y }); }
+      }
+      var ls = {};
+      for (i = 0; i < d.lines.length; i++) {
+        var l = d.lines[i];
+        if (!l || (l.axis !== 'V' && l.axis !== 'H') || l.at !== Math.floor(l.at) || l.at < 1 || l.at > (l.axis === 'V' ? w : h) - 1) return null;
+        if (!ls[l.axis + l.at]) { ls[l.axis + l.at] = true; lines.push({ axis: l.axis, at: l.at }); }
+      }
+      return { w: w, h: h, world: world, map: d.map.slice(), pins: pins, lines: lines };
+    } catch (e) { return null; }
+  }
   function cleanTut(v) {
     var r = {};
     if (v && typeof v === 'object') for (var i = 0; i < TUT_KEYS.length; i++) if (v[TUT_KEYS[i]] === true) r[TUT_KEYS[i]] = true;
@@ -51,11 +106,13 @@
     }
   }
 
+  function blank() { return { v: VERSION, stars: {}, settings: defaultSettings(), daily: defaultDaily(), outfit: null, custom: [], draft: null }; }
+
   function create(backend, opts) {
     opts = opts || {};
     var key = opts.key || KEY;
     var legacyKey = opts.legacyKey || null;
-    var data = { v: VERSION, stars: {}, settings: defaultSettings() };
+    var data = blank();
 
     function parseSave(raw) {
       var obj = JSON.parse(raw);
@@ -69,7 +126,7 @@
           }
         }
       }
-      return { v: VERSION, stars: stars, settings: cleanSettings(obj.settings) };
+      return { v: VERSION, stars: stars, settings: cleanSettings(obj.settings), daily: cleanDaily(obj.daily), outfit: cleanOutfit(obj.outfit), custom: cleanCustom(obj.custom), draft: cleanDraft(obj.draft) };
     }
 
     function migrateLegacy() {
@@ -94,12 +151,12 @@
     }
 
     function load() {
-      data = { v: VERSION, stars: {}, settings: defaultSettings() };
+      data = blank();
       var raw = null;
       try { raw = backend.getItem(key); } catch (e) { raw = null; }
       if (raw) {
         try { data = parseSave(raw); }
-        catch (e) { data = { v: VERSION, stars: {}, settings: defaultSettings() }; save(); }
+        catch (e) { data = blank(); save(); }
       } else if (migrateLegacy()) {
         save();
       }
@@ -124,7 +181,7 @@
       return cur;
     }
 
-    function isUnlocked(id) { return id <= 1 || getStars(id - 1) > 0; }
+    function isUnlocked(id) { return id <= 1 || getStars(id - 1) > 0 || getStars(id - 2) > 0; } // можно пропустить один уровень
 
     function getSettings() { return cleanSettings(data.settings); }
     function setSettings(patch) {
@@ -142,15 +199,50 @@
       return getSettings();
     }
 
+    function totalStars() {
+      var n = 0;
+      for (var id in data.stars) if (Object.prototype.hasOwnProperty.call(data.stars, id)) n += data.stars[id];
+      return n;
+    }
+
+    function getDaily() { return cleanDaily(data.daily); }
+    function setDaily(d) { refresh(); data.daily = cleanDaily(d); save(); return getDaily(); }
+
+    function getOutfit() { return cleanOutfit(data.outfit); }
+    function setOutfit(id) { refresh(); data.outfit = cleanOutfit(id); save(); return getOutfit(); }
+
+    // свои уровни (только код и число сгибов): не больше MAX_CUSTOM; reset() их не трогает
+    function getCustom() { return cleanCustom(data.custom); }
+    function addCustom(code, folds) {
+      refresh();
+      var list = cleanCustom(data.custom);
+      for (var i = 0; i < list.length; i++) if (list[i].code === code) return 'dup';
+      if (list.length >= MAX_CUSTOM) return 'full';
+      var next = cleanCustom(list.concat([{ code: code, folds: folds }]));
+      if (next.length !== list.length + 1) return 'bad';
+      data.custom = next; save();
+      return 'ok';
+    }
+    function removeCustom(code) {
+      refresh();
+      data.custom = cleanCustom(data.custom).filter(function (c) { return c.code !== code; });
+      save();
+    }
+
+    function getDraft() { return cleanDraft(data.draft); }
+    function setDraft(m) { refresh(); data.draft = m ? cleanDraft(m) : null; save(); }
+
     function reset() {
-      data = { v: VERSION, stars: {}, settings: data.settings };
+      data = { v: VERSION, stars: {}, settings: data.settings, daily: defaultDaily(), outfit: null, custom: data.custom, draft: data.draft };
       save();
     }
 
     load();
     return {
       load: load, save: save, getStars: getStars, setBest: setBest, isUnlocked: isUnlocked,
-      getSettings: getSettings, setSettings: setSettings, reset: reset, refresh: refresh
+      getSettings: getSettings, setSettings: setSettings, reset: reset, refresh: refresh,
+      totalStars: totalStars, getDaily: getDaily, setDaily: setDaily, getOutfit: getOutfit, setOutfit: setOutfit,
+      getDraft: getDraft, setDraft: setDraft, getCustom: getCustom, addCustom: addCustom, removeCustom: removeCustom, MAX_CUSTOM: MAX_CUSTOM
     };
   }
 

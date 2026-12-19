@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Folded World</title>
-<meta name="claude:search" content="Folded World — головоломка, в которой игрок складывает бумажную карту по линиям сгиба, чтобы соединить дорожки и провести героя от старта к звезде. 40 уровней в шести мирах: зелёный остров, пустыня, ледяной остров, волшебный лес, облачный край и лунная долина. Булавки, порталы, мосты над водой, мягкая бумажная графика, свайпы, отмена хода, подсказки и звёзды за прохождение.">
+<meta name="claude:search" content="Folded World — головоломка, в которой игрок складывает бумажную карту по линиям сгиба, чтобы соединить дорожки и провести героя от старта к звезде. 60 уровней в восьми мирах: от зелёного острова до старого замка и города фонарей. Булавки, порталы, мосты, ключи и двери, два героя, уровень дня с серией, наряды героя, редактор уровней и ссылки для друзей, мягкая бумажная графика, умные подсказки и звёзды за прохождение.">
 <link rel="artifact-thumbnail" href="assets/icons/icon-512.png">
 <link rel="stylesheet" href="styles/main.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,9 +23,11 @@
       <div id="worldName"></div>
       <div id="levelName"></div>
     </div>
+    <div id="starsBox">
     <div id="stars" data-i18n-aria="aria.stars">
       <span class="star on" data-icon="star"></span><span class="star on" data-icon="star"></span><span class="star on" data-icon="star"></span>
     </div>
+    <small id="starsCap" data-i18n="hud.best"></small></div>
     <button id="btnPause" class="icon-btn" type="button" data-i18n-aria="aria.pause"><span class="ico" data-icon="pause"></span></button>
   </header>
   <div id="tipRow"><div id="tip" class="hidden"></div></div>
@@ -58,7 +60,7 @@
     <button id="btnResume" class="big-btn primary" type="button"><span class="ico" data-icon="play"></span><span data-i18n="pause.resume"></span></button>
     <div class="btn-row">
       <button id="btnPauseRestart" class="big-btn" type="button"><span class="ico" data-icon="restart"></span><span data-i18n="pause.restart"></span></button>
-      <button id="btnPauseMenu" class="big-btn" type="button"><span class="ico" data-icon="menu"></span><span data-i18n="pause.menu"></span></button>
+      <button id="btnPauseMenu" class="big-btn" type="button"><span id="btnPauseMenuIco" class="ico" data-icon="menu"></span><span id="btnPauseMenuLbl" data-i18n="pause.menu"></span></button>
     </div>
   </div>
   <div id="panelWin" class="panel hidden">
@@ -67,10 +69,11 @@
     <div id="winStars"><span class="star" data-icon="star"></span><span class="star" data-icon="star"></span><span class="star" data-icon="star"></span></div>
     <p id="winText"></p>
     <p id="winMsg" class="hidden"></p>
-    <button id="btnNext" class="big-btn primary" type="button"><span id="btnNextLbl" data-i18n="win.next"></span><span class="ico" data-icon="right"></span></button>
+    <button id="btnNext" class="big-btn primary" type="button"><span id="btnNextLbl" data-i18n="win.next"></span><span id="btnNextIco" class="ico" data-icon="right"></span></button>
     <div class="btn-row">
       <button id="btnRetry" class="big-btn" type="button"><span class="ico" data-icon="restart"></span><span data-i18n="win.retry"></span></button>
-      <button id="btnWinMenu" class="big-btn" type="button"><span class="ico" data-icon="menu"></span><span data-i18n="win.menu"></span></button>
+      <button id="btnShare" class="big-btn" type="button"><span class="ico" data-icon="share"></span><span data-i18n="win.share"></span></button>
+      <button id="btnWinMenu" class="big-btn" type="button"><span class="ico" data-icon="menu"></span><span id="btnWinMenuLbl" data-i18n="win.menu"></span></button>
     </div>
   </div>
 </div>
@@ -84,9 +87,12 @@
     <div id="menuIslandBox" class="island-box"><canvas id="menuIsland" aria-hidden="true"></canvas></div>
     <div class="menu-btns">
       <button id="btnPlay" class="big-btn primary play-btn" type="button"><span class="ico" data-icon="play"></span><span class="play-txt"><span class="play-main" data-i18n="menu.play"></span><small id="playSub"></small></span></button>
-      <div class="btn-row">
-        <button id="btnWorlds" class="big-btn" type="button"><span class="ico" data-icon="worlds"></span><span data-i18n="menu.worlds"></span></button>
-        <button id="btnSettings" class="big-btn" type="button"><span class="ico" data-icon="settings"></span><span data-i18n="menu.settings"></span></button>
+      <button id="btnDaily" class="big-btn daily-btn hidden" type="button"><span class="ico" data-icon="daily"></span><span class="play-txt"><span class="play-main" data-i18n="menu.daily"></span><small id="dailySub"></small></span><span id="dailyMark" class="ico daily-mark hidden" data-icon="check"></span></button>
+      <div class="menu-grid">
+        <button id="btnWorlds" class="tile-btn" type="button"><span class="ico" data-icon="worlds"></span><span class="tl" data-i18n="menu.worlds"></span></button>
+        <button id="btnOutfits" class="tile-btn" type="button"><span class="ico" data-icon="outfits"></span><span class="tl" data-i18n="menu.outfits"></span></button>
+        <button id="btnEditor" class="tile-btn" type="button"><span class="ico" data-icon="editor"></span><span class="tl" data-i18n="menu.editor"></span></button>
+        <button id="btnSettings" class="tile-btn" type="button"><span class="ico" data-icon="settings"></span><span class="tl" data-i18n="menu.settings"></span></button>
       </div>
     </div>
   </div>
@@ -130,18 +136,104 @@
     </div>
     <button id="btnTutorial" class="big-btn" type="button"><span class="ico" data-icon="hint"></span><span data-i18n="settings.tutorial"></span></button>
     <div id="settingsArt" class="setting-art"><canvas id="settingsIsland" aria-hidden="true"></canvas></div>
+    <p class="center-note small" data-i18n="settings.resetNote"></p>
     <button id="btnResetProgress" class="text-btn danger" type="button" data-i18n="settings.reset"></button>
   </div>
 </section>
+
+<section id="screenOutfits" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnOutfitsBack" class="icon-btn" type="button" data-i18n-aria="aria.back"><span class="ico" data-icon="back"></span></button>
+    <h2 data-i18n="outfits.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body">
+    <div class="outfit-stage"><canvas id="outfitHero" aria-hidden="true"></canvas></div>
+    <p id="outfitStars" class="center-note"></p>
+    <div id="outfitGrid"></div>
+    <p class="center-note small" data-i18n="outfits.hint"></p>
+  </div>
+</section>
+
+<section id="screenEditor" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnEditorBack" class="icon-btn" type="button" data-i18n-aria="aria.back"><span class="ico" data-icon="back"></span></button>
+    <h2 data-i18n="editor.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body">
+    <div class="ed-cols ed-left">
+    <p id="edHelp" class="center-note small ed-o1" data-i18n="editor.help"></p>
+    <div class="ed-size ed-o2">
+      <div class="stepper">
+        <button id="edWMinus" class="icon-btn small" type="button" data-i18n-aria="editor.less"><span class="ico" data-icon="minus"></span></button>
+        <span class="st-mid"><span data-i18n="editor.width"></span> <output id="edW"></output></span>
+        <button id="edWPlus" class="icon-btn small" type="button" data-i18n-aria="editor.more"><span class="ico" data-icon="plus"></span></button></div>
+      <div class="stepper">
+        <button id="edHMinus" class="icon-btn small" type="button" data-i18n-aria="editor.less"><span class="ico" data-icon="minus"></span></button>
+        <span class="st-mid"><span data-i18n="editor.height"></span> <output id="edH"></output></span>
+        <button id="edHPlus" class="icon-btn small" type="button" data-i18n-aria="editor.more"><span class="ico" data-icon="plus"></span></button></div>
+    </div>
+    <div class="ed-board ed-o3"><canvas id="edCanvas"></canvas></div>
+    <div class="ed-theme ed-o6">
+      <button id="edThemePrev" class="icon-btn small" type="button" data-i18n-aria="aria.prevWorld"><span class="ico" data-icon="left"></span></button>
+      <div class="ed-theme-name"><span><span data-i18n="editor.theme"></span>: <b id="edThemeName"></b></span></div>
+      <button id="edThemeNext" class="icon-btn small" type="button" data-i18n-aria="aria.nextWorld"><span class="ico" data-icon="right"></span></button>
+    </div>
+    </div>
+    <div class="ed-cols ed-right">
+    <p id="edToolName" class="ed-tool ed-o4"></p>
+    <div id="edPalette" class="ed-palette ed-o5" role="group"></div>
+    <p id="edMsg" class="ed-msg ed-o7" role="status"></p>
+    <button id="btnEdClear" class="big-btn ed-o8" type="button"><span class="ico" data-icon="trash"></span><span id="edClearLbl" data-i18n="editor.clear"></span></button>
+    <div id="edActions" class="btn-row hidden ed-o9">
+      <button id="btnEdShare" class="big-btn" type="button"><span class="ico" data-icon="share"></span><span data-i18n="editor.share"></span></button>
+      <button id="btnEdSave" class="big-btn" type="button"><span class="ico" data-icon="check"></span><span data-i18n="editor.save"></span></button>
+    </div>
+    <h3 class="ed-h ed-o10" data-i18n="editor.mine"></h3>
+    <div id="edList" class="ed-o11"></div>
+    </div>
+  </div>
+  <div class="ed-bar">
+    <button id="btnEdUndo" class="big-btn" type="button" data-i18n-aria="editor.undo"><span class="ico" data-icon="undo"></span></button>
+    <button id="btnEdCheck" class="big-btn primary" type="button"><span class="ico" data-icon="check"></span><span data-i18n="editor.check"></span></button>
+    <button id="btnEdPlay" class="big-btn primary hidden" type="button"><span class="ico" data-icon="play"></span><span data-i18n="editor.play"></span></button>
+  </div>
+</section>
+
+<section id="screenFriend" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnFriendBack" class="icon-btn" type="button" data-i18n-aria="aria.back"><span class="ico" data-icon="back"></span></button>
+    <h2 data-i18n="friend.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body">
+    <div class="ed-board"><canvas id="frCanvas" aria-hidden="true"></canvas></div>
+    <p id="frInfo" class="center-note"></p>
+    <button id="btnFrPlay" class="big-btn primary" type="button"><span class="ico" data-icon="play"></span><span data-i18n="friend.play"></span></button>
+  </div>
+</section>
+
+<div id="shareModal" class="hidden" role="dialog" aria-modal="true">
+  <div class="share-card">
+    <p data-i18n="share.manual"></p>
+    <textarea id="shareText" readonly rows="4"></textarea>
+    <button id="btnShareClose" class="big-btn primary" type="button"><span data-i18n="share.close"></span></button>
+  </div>
+</div>
 
 <script charset="utf-8" src="src/board.js"></script>
 <script charset="utf-8" src="src/folding.js"></script>
 <script charset="utf-8" src="src/pathfinding.js"></script>
 <script charset="utf-8" src="src/game.js"></script>
+<script charset="utf-8" src="src/solver.js"></script>
+<script charset="utf-8" src="src/codec.js"></script>
 <script charset="utf-8" src="src/levels.js"></script>
+<script charset="utf-8" src="src/dailyPool.js"></script>
 <script charset="utf-8" src="src/storage.js"></script>
 <script charset="utf-8" src="src/i18n.js"></script>
 <script charset="utf-8" src="src/levelManager.js"></script>
+<script charset="utf-8" src="src/daily.js"></script>
+<script charset="utf-8" src="src/outfits.js"></script>
+<script charset="utf-8" src="src/share.js"></script>
+<script charset="utf-8" src="src/editor.js"></script>
 <script charset="utf-8" src="src/themes.js"></script>
 <script charset="utf-8" src="src/scenery.js"></script>
 <script charset="utf-8" src="src/audio.js"></script>
@@ -149,6 +241,7 @@
 <script charset="utf-8" src="src/renderer.js"></script>
 <script charset="utf-8" src="src/ui.js"></script>
 <script charset="utf-8" src="src/tutorial.js"></script>
+<script charset="utf-8" src="src/screens.js"></script>
 <script charset="utf-8" src="src/main.js"></script>
 <script charset="utf-8" src="src/pwa.js"></script>
 </body>
