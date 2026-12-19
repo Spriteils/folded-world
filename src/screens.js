@@ -123,12 +123,56 @@
   // ====================== Наряды ======================
   function outfitName(id) { return id ? t('outfit.' + id) : t('outfits.none'); }
 
-  function bigScreen() { return (window.innerWidth || 0) >= 900 && (window.innerHeight || 0) >= 700; }
+  function bigScreen() { return (window.innerWidth || 0) >= 900 && (window.innerHeight || 0) >= 780; }
+  // размеры карточки и героя в ней: крупно, подпись рядом
+  function cardGeom() {
+    var tall = (window.innerHeight || 800) >= 700;
+    if (bigScreen()) return { w: 132, h: 112, s: 92 };
+    if ((window.innerHeight || 800) < 780 && tall) return { w: 96, h: 76, s: 62 };
+    return tall ? { w: 108, h: 90, s: 72 } : { w: 86, h: 68, s: 54 };
+  }
   function drawOutfitCard(cv, id, locked) {
-    var big = bigScreen(), w = big ? 120 : 84, hgt = big ? 104 : 74, ctx = UI.prepCanvas(cv, w, hgt);
-    if (locked) ctx.globalAlpha = 0.45; // закрытый наряд - настоящие цвета, приглушённые прозрачностью
-    UI.drawHeroFit(ctx, w / 2, 0, hgt, big ? 80 : 56, 'idle', id);
-    ctx.globalAlpha = 1;
+    var g = cardGeom(), grid = $('outfitGrid'), colW = Math.floor(((grid.clientWidth || (window.innerWidth - 32)) - 16) / 3) - 16;
+    if (colW > 40 && g.w > colW) { g.s = Math.round(g.s * colW / g.w); g.w = colW; }
+    var ctx = UI.prepCanvas(cv, g.w, g.h);
+    UI.drawHeroFit(ctx, g.w / 2, 0, g.h, g.s, 'idle', id);
+    if (locked) { // закрытый наряд: настоящие цвета, слегка приглушённые (не прозрачность: тело не просвечивает)
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(120,108,84,0.32)'; ctx.fillRect(0, 0, g.w, g.h); ctx.restore();
+    }
+    cv.style.width = g.w + 'px'; cv.style.height = g.h + 'px';
+  }
+
+  // герой наверху на островке текущего мира
+  function drawStage() {
+    var cv = $('outfitHero'), R = FW.Renderer, tall = (window.innerHeight || 800) >= 700, big = bigScreen();
+    var mid = tall && (window.innerHeight || 800) < 780, W = big ? 300 : (tall ? 250 : 200), H = big ? 200 : (mid ? 140 : (tall ? 168 : 128)), ih = Math.round(H * 0.72), top = H - ih;
+    var ctx = UI.prepCanvas(cv, W, H);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    var world = FW.LevelManager.worldOf(FW.LevelManager.nextPlayable());
+    if (world === 7) { // огоньки гирлянды не должны попадать на лапы: мягкое золотистое сияние за героем перекрывает их
+      var gr = ctx.createRadialGradient(W / 2, H * 0.5, 4, W / 2, H * 0.5, H * 0.52);
+      gr.addColorStop(0, 'rgba(255,226,150,0.92)'); gr.addColorStop(0.55, 'rgba(255,205,110,0.5)'); gr.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    if (R && R.drawIsland2D) {
+      ctx.save(); ctx.translate(0, top);
+      try { R.drawIsland2D(ctx, world, W, ih); } catch (e) { /* без островка */ }
+      ctx.restore();
+    }
+    var size = Math.round(H * 0.5), oc = FW.Outfits.current();
+    var rx = W * 0.455, cyI = top + ih * 0.41, ry = Math.min(ih * 0.17, rx * 0.4);
+    var soles = cyI + ry * 0.7, b = UI.heroBounds(size, oc);
+    UI.drawHeroSafe(ctx, W / 2 - rx * 0.12, soles - 0.79 * b.bottom, size, 'happy', oc);
+  }
+  // короткий радостный отклик героя при выборе наряда
+  function cheer() {
+    var cv = $('outfitHero');
+    if (!cv.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    cv.animate([
+      { transform: 'translateY(0) scale(1,1)', offset: 0 }, { transform: 'translateY(0) scale(1.06,0.92)', offset: 0.15 },
+      { transform: 'translateY(-14px) scale(0.96,1.06)', offset: 0.45 }, { transform: 'translateY(0) scale(1.05,0.94)', offset: 0.75 },
+      { transform: 'translateY(0) scale(1,1)', offset: 1 }
+    ], { duration: 520, easing: 'ease-out' });
   }
 
   function renderOutfits() {
@@ -147,6 +191,7 @@
       if (locked) sub.textContent = need.kind === 'stars' ? t('outfits.needStars', { n: need.n }) : t('outfits.needDays', { n: need.n });
       var tx = document.createElement('span'); tx.className = 'oc-text'; tx.appendChild(nm); tx.appendChild(sub);
       b.appendChild(cv); b.appendChild(tx);
+      if (id === cur) { var ck = document.createElement('span'); ck.className = 'oc-check'; ck.innerHTML = UI.iconSvg('check', 16); b.appendChild(ck); }
       if (locked) { var lk = document.createElement('span'); lk.className = 'oc-lock'; lk.innerHTML = UI.iconSvg('lock', 16); b.appendChild(lk); }
       b.setAttribute('aria-pressed', id === cur ? 'true' : 'false');
       b.setAttribute('aria-label', outfitName(id) + (locked ? ', ' + sub.textContent : ''));
@@ -154,14 +199,12 @@
       b.onclick = function () {
         if (locked) return;
         O.select(id);
-        renderOutfits();
+        renderOutfits(); cheer();
       };
       grid.appendChild(b);
       drawOutfitCard(cv, id, locked);
     });
-    var hero = $('outfitHero'), ctx = UI.prepCanvas(hero, 150, 112);
-    hero.style.width = '150px'; hero.style.height = '112px';
-    UI.drawHeroFit(ctx, 75, 0, 112, 80, 'happy', cur);
+    drawStage();
   }
 
   // ====================== Редактор ======================

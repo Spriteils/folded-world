@@ -492,7 +492,7 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .oc-lock { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: #4a3a1c; color: #fff; display: flex; align-items: center; justify-content: center; }
 .oc-lock .svgi { width: 14px; height: 14px; }
 #outfitGrid { gap: 8px; }
-@media (max-height: 700px) { #outfitHero { width: 112px !important; height: 84px !important; } .outfit-card { height: 120px; } .outfit-card canvas { height: 66px; width: 74px; } #outfitStars { margin: 4px 0; } }
+@media (max-height: 700px) { .outfit-card { height: 120px; } .outfit-card canvas { height: 66px; width: 74px; } #outfitStars { margin: 4px 0; } }
 
 /* редактор: закреплённая нижняя панель, компактные ряды, крупная палитра */
 .stepper { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 2px; }
@@ -512,7 +512,7 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 #screenEditor > .screen-body { padding-bottom: 12px; }
 #screenEditor .btn-row .big-btn { flex-direction: row; min-height: 50px; }
 .oc-name { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-@media (max-height: 660px) { .outfit-card { height: 112px; } .outfit-card canvas { height: 62px; width: 70px; } #outfitHero { width: 100px !important; height: 76px !important; } .center-note.small { margin: 4px 0; } }
+@media (max-height: 660px) { .outfit-card { height: 112px; } .outfit-card canvas { height: 62px; width: 70px; } .center-note.small { margin: 4px 0; } }
 
 /* критика, круг 1 */
 .oc-text { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 0; }
@@ -568,3 +568,24 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .ed-bar #btnEdCheck, .ed-bar #btnEdPlay { font-size: 15px; gap: 4px; padding: 0 4px; }
 /* подзаголовок меню: светлая плашка по ширине текста, читается на любом небе */
 .subtitle { display: block; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; background: var(--bar); border-radius: 14px; padding: 4px 14px; text-shadow: none; }
+/* герой на дороге острова в меню: отдельный слой, двигается только transform */
+#menuStage { position: relative; line-height: 0; max-width: 100%; }
+#menuHero { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+#menuHero canvas { display: block; transform-origin: 50% 90%; }
+/* гардероб: крупнее герой и фигурки, галочка на надетом, закрытый - приглушён без прозрачности */
+.outfit-stage { margin: 0; }
+#outfitStars { margin: 4px 0; }
+.outfit-card { height: 140px; padding: 4px 4px 6px; gap: 0; }
+.outfit-card canvas { width: 108px; height: 90px; }
+.oc-text { flex: 0 0 auto; gap: 0; margin-top: -4px; }
+.oc-check { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--orangeEdge, #e07b00); color: #fff; display: flex; align-items: center; justify-content: center; }
+.oc-check .svgi { width: 14px; height: 14px; }
+#outfitGrid { gap: 8px; margin: 6px 0; }
+@media (max-height: 699px) { .outfit-card { height: 104px; } .outfit-card canvas { width: 86px; height: 68px; } }
+@media (min-width: 900px) and (min-height: 780px) { .outfit-card { height: 156px; } .outfit-card canvas { width: 132px; height: 112px; } }
+@media (min-height: 700px) and (max-height: 779px) { .outfit-card { height: 114px; } .outfit-card canvas { width: 96px; height: 76px; } }
+/* гардероб: колонки не распираются холстом, подпись у нижнего края без пустоты */
+#outfitGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.outfit-card { min-width: 0; height: auto; justify-content: space-between; padding: 6px 4px 8px; }
+.outfit-card canvas { max-width: 100%; }
+.oc-text { margin-top: 0; }

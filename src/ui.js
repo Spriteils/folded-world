@@ -98,18 +98,20 @@
     if (R && R.heroBounds) {
       try {
         var b = R.heroBounds(size, outfit, kind);
-        if (b && isFinite(b.top) && isFinite(b.bottom)) return { top: -Math.abs(b.top), bottom: Math.abs(b.bottom) };
+        if (b && isFinite(b.top) && isFinite(b.bottom)) return { top: -Math.abs(b.top), bottom: Math.abs(b.bottom), left: isFinite(b.left) ? -Math.abs(b.left) : -size * 0.65, right: isFinite(b.right) ? Math.abs(b.right) : size * 0.65 };
       } catch (e) { /* запасной вариант */ }
     }
-    return { top: -size * 0.5 * 1.25, bottom: size * 0.5 };
+    return { top: -size * 0.5 * 1.25, bottom: size * 0.5, left: -size * 0.65, right: size * 0.65 };
   }
   function curOutfit(outfit) { return outfit === undefined ? (FW.Outfits ? FW.Outfits.current() : null) : outfit; }
   // герой целиком (с нарядом) по центру области [areaTop, areaTop + areaH]; при нехватке места уменьшается
   function drawHeroFit(ctx, cx, areaTop, areaH, size, mood, outfit, kind) {
     outfit = curOutfit(outfit);
-    var b = heroSpan(size, outfit, kind), span = b.bottom - b.top;
-    if (span > areaH - 2) { size = size * (areaH - 2) / span; b = heroSpan(size, outfit, kind); }
-    drawHeroOn(ctx, cx, areaTop + areaH / 2 - (b.top + b.bottom) / 2, size, mood, outfit, kind);
+    var b = heroSpan(size, outfit, kind), span = b.bottom - b.top, wid = b.right - b.left, k = 1;
+    if (span > areaH - 2) k = (areaH - 2) / span;
+    if (wid * k > cx * 2 - 2) k = (cx * 2 - 2) / wid; // по ширине: холст центрирован на cx
+    if (k < 1) { size *= k; b = heroSpan(size, outfit, kind); }
+    drawHeroOn(ctx, cx - (b.left + b.right) / 2, areaTop + areaH / 2 - (b.top + b.bottom) / 2, size, mood, outfit, kind);
   }
   // герой на заданной точке (остров): сверху должен остаться зазор, иначе уменьшаем
   function drawHeroSafe(ctx, x, y, size, mood, outfit, kind) {
@@ -125,7 +127,7 @@
       'tip', 'toast', 'counter', 'overlay', 'panelPause', 'panelWin', 'btnResume',
       'btnPauseRestart', 'btnPauseMenu', 'btnPauseMenuLbl', 'btnPauseMenuIco', 'btnShare', 'btnNextIco', 'btnWinMenuLbl', 'btnDaily', 'dailySub', 'dailyMark', 'btnOutfits', 'btnEditor', 'shareModal', 'shareText', 'btnShareClose', 'winStars', 'winText', 'winMsg', 'btnNext', 'btnNextLbl', 'btnRetry', 'btnWinMenu', 'winHero',
       'screenMenu', 'screenWorlds', 'screenLevels', 'screenSettings', 'btnPlay', 'btnWorlds', 'btnSettings', 'playSub',
-      'menuWrap', 'menuIslandBox', 'menuIsland', 'worldSwitch',
+      'menuWrap', 'menuIslandBox', 'menuIsland', 'menuHero', 'worldSwitch',
       'btnWorldsBack', 'worldList', 'btnLevelsBack', 'btnWorldPrev', 'btnWorldNext', 'worldSwitchName',
       'levelGrid', 'levelsNote', 'btnSettingsBack', 'rngMusic', 'rngSfx', 'outMusic', 'outSfx', 'btnVibration', 'btnLang',
       'btnResetProgress', 'btnTutorial', 'settingsArt', 'settingsIsland'];
@@ -270,7 +272,9 @@
   }
 
   // ---------- оверлеи (пауза, победа) ----------
+  var leaveHook = null; // main.js: уход с поля (запись победы, гашение анимаций)
   function showPanel(name) {
+    if (name && screen !== null) return; // поверх экрана панели не открываем
     el.panelPause.className = 'panel hidden';
     el.panelWin.className = 'panel hidden';
     document.body.classList.remove('win-open');
@@ -364,6 +368,7 @@
   }
 
   function showScreen(name) {
+    if (name && screen === null && leaveHook) leaveHook(); // уходим с поля на экран
     if (name) { hideOverlay(); hideToast(); }
     for (var i = 0; i < SCREENS.length; i++) {
       var sec = $('screen' + SCREENS[i]);
@@ -373,6 +378,7 @@
     document.body.classList.toggle('screen-open', !!screen);
     disarmReset();
     applyTheme(name ? screenWorld(name) : gameWorld());
+    if (name !== 'Menu') stopRoadHero();
     if (name === 'Menu') { renderPlaySub(); renderDaily(); layoutMenu(); playAssemble(); }
     else if (name === 'Worlds') renderWorlds();
     else if (name === 'Levels') renderLevels();
@@ -411,6 +417,55 @@
     w.classList.add('assemble');
   }
 
+  // ---- герой, идущий по дороге острова в меню: отдельный слой, движение только transform (WAAPI), без rAF и таймеров ----
+  var ROAD_T0 = 0.12, ROAD_T1 = 0.98, WALK_MS = 8000;
+  function stopRoadHero() {
+    var hh = el.menuHero;
+    if (!hh) return;
+    var as = hh.getAnimations ? hh.getAnimations({ subtree: true }) : [];
+    for (var i = 0; i < as.length; i++) as[i].cancel();
+  }
+  // размеры и якорь героя из heroBounds: якорь - центр тени под ногами (0.79 нижней границы)
+  function roadHeroMetrics(size, outfit) {
+    var b = heroSpan(size, outfit), R = FW.Renderer, left = size * 0.65;
+    try { if (R && R.heroBounds) { var bb = R.heroBounds(size, outfit); if (bb && isFinite(bb.right)) left = Math.abs(bb.right); } } catch (e) { /* запас */ }
+    var cy = 2 - b.top, W = Math.ceil(left * 2 + 4), H = Math.ceil(cy + b.bottom + 2);
+    return { cy: cy, W: W, H: H, ax: W / 2, ay: cy + 0.79 * b.bottom };
+  }
+  function layoutRoadHero(w, hh) {
+    var host = el.menuHero, R = FW.Renderer;
+    if (!host || !R || !R.islandRoadPoint) return;
+    stopRoadHero();
+    var cv = host.firstChild, outfit = curOutfit(undefined);
+    var size = Math.min(hh * 0.27, w * 0.16), m = roadHeroMetrics(size, outfit);
+    host.style.width = m.W + 'px'; host.style.height = m.H + 'px';
+    var ctx = prepCanvas(cv, m.W, m.H);
+    cv.style.width = m.W + 'px'; cv.style.height = m.H + 'px';
+    drawHeroOn(ctx, m.ax, m.cy, size, 'idle', outfit);
+    function frame(t, flip) {
+      var p = R.islandRoadPoint(w, hh, t);
+      return 'translate(' + (p.x - m.ax).toFixed(1) + 'px,' + (p.y - m.ay).toFixed(1) + 'px) scaleX(' + (flip ? -1 : 1) + ')';
+    }
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    host.style.transform = frame(0.35, false);
+    if (reduce || !host.animate) return;
+    var kf = [], N = 36, i, t;
+    kf.push({ offset: 0, transform: frame(ROAD_T0, false) });
+    for (i = 0; i <= N; i++) { t = ROAD_T0 + (ROAD_T1 - ROAD_T0) * i / N; kf.push({ offset: 0.03 + 0.45 * i / N, transform: frame(t, false) }); }
+    kf.push({ offset: 0.52, transform: frame(ROAD_T1, true) });
+    for (i = N; i >= 0; i--) { t = ROAD_T0 + (ROAD_T1 - ROAD_T0) * i / N; kf.push({ offset: 0.55 + 0.42 * (N - i) / N, transform: frame(t, true) }); }
+    kf.push({ offset: 1, transform: frame(ROAD_T0, false) });
+    host.animate(kf, { duration: WALK_MS * 2, iterations: Infinity, easing: 'linear' });
+    // шаги: покачивание и лёгкое сжатие вокруг подошв (точка опоры внизу), поэтому тень и ноги остаются на земле
+    cv.style.transformOrigin = m.ax + 'px ' + m.ay + 'px';
+    var sq = 'scale(1.05,0.93)', st = 'scale(0.98,1.03)';
+    cv.animate([
+      { transform: 'rotate(-3.5deg) ' + sq, offset: 0 }, { transform: 'rotate(0deg) ' + st, offset: 0.25 },
+      { transform: 'rotate(3.5deg) ' + sq, offset: 0.5 }, { transform: 'rotate(0deg) ' + st, offset: 0.75 },
+      { transform: 'rotate(-3.5deg) ' + sq, offset: 1 }
+    ], { duration: WALK_MS / 10, iterations: Infinity, easing: 'ease-in-out' });
+  }
+
   function layoutMenu() {
     var box = el.menuIslandBox, bw = box.clientWidth, bh = box.clientHeight;
     if (bw < 20 || bh < 20) return;
@@ -420,9 +475,8 @@
     var cv = el.menuIsland;
     cv.style.width = w + 'px'; cv.style.height = hh + 'px';
     var world = screenWorld('Menu');
-    var ctx = drawScene(cv, world, w, hh);
-    var sp = FW.Renderer && FW.Renderer.islandHeroSpot ? FW.Renderer.islandHeroSpot(w, hh) : { x: w * 0.5, y: hh * 0.46, size: Math.min(hh * 0.42, w * 0.3) };
-    drawHeroSafe(ctx, sp.x, sp.y, sp.size, 'idle');
+    drawScene(cv, world, w, hh);
+    layoutRoadHero(w, hh);
   }
 
   // ---------- миры ----------
@@ -595,8 +649,8 @@
     var w = Math.round(Math.min(bw, bh * 1.55)), hh = Math.round(Math.min(bh, w * 0.7));
     cv.style.display = 'block'; cv.style.width = w + 'px'; cv.style.height = hh + 'px';
     var ctx = drawScene(cv, screenWorld('Settings'), w, hh);
-    var sp = FW.Renderer && FW.Renderer.islandHeroSpot ? FW.Renderer.islandHeroSpot(w, hh) : { x: w * 0.5, y: hh * 0.46, size: hh * 0.4 };
-    drawHeroSafe(ctx, sp.x, sp.y, sp.size, 'idle');
+    var R = FW.Renderer, size = Math.min(hh * 0.27, w * 0.16), oc = curOutfit(undefined), bs = heroSpan(size, oc);
+    if (R && R.islandRoadPoint) { var rp = R.islandRoadPoint(w, hh, 0.38); drawHeroOn(ctx, rp.x, rp.y - 0.79 * bs.bottom, size, 'idle', oc); } // стоит на дороге
   }
 
   function renderSettings() {
@@ -616,7 +670,7 @@
 
   FW.UI = {
     init: init, setLevel: setLevel, setTitles: setTitles, registerScreen: registerScreen, showShareField: showShareField, hideShareField: hideShareField,
-    drawHero: drawHeroOn, drawHeroFit: drawHeroFit, drawHeroSafe: drawHeroSafe, hideToast: hideToast, drawScene: drawScene, prepCanvas: prepCanvas, iconSvg: iconSvg, renderDaily: renderDaily, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
+    drawHero: drawHeroOn, drawHeroFit: drawHeroFit, drawHeroSafe: drawHeroSafe, heroBounds: function (s, o) { return heroSpan(s, curOutfit(o)); }, roadHeroMetrics: roadHeroMetrics, hideToast: hideToast, setLeaveHook: function (fn) { leaveHook = fn; }, drawScene: drawScene, prepCanvas: prepCanvas, iconSvg: iconSvg, renderDaily: renderDaily, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
     showTip: showTip, toast: toast, showPause: showPause, showWin: showWin,
     showScreen: showScreen, hideScreens: hideScreens, showLevels: showLevels, back: back, vibrate: vibrate,
     hideOverlay: hideOverlay, isOpen: isOpen, currentPanel: currentPanel, currentScreen: currentScreen,

@@ -12,6 +12,7 @@
   var state = null, moveStack = [];
   var selected = null, hoverMove = null, hint = null;
   var route = null, walk = null, route2 = null, walk2 = null, foldAnim = null;
+  var pendingWin = null, winCommitted = false, foldTarget = null; // победа записывается сразу при решении (commitWin), окно только показывает
   var mode = 'normal', meta = {}, oneDoneToast = false; // режим: normal | daily | custom | friend
   var hintCache = null, undoGlow = false;
   var previewMove = null, confetti = null; // превью складываемой половины; частицы победы
@@ -92,8 +93,40 @@
     else if (mode === 'friend') UI.setTitles(t('mode.friend'), '', false);
     else UI.setLevel(LM.worldName(levelIndex), levelIndex + 1);
   }
+  // запись победы: звёзды, уровень дня, новые наряды. Ровно один раз за попытку; окно потом лишь показывает pendingWin
+  function commitWin() {
+    if (winCommitted || !state || !G.isSolved(state)) return pendingWin;
+    winCommitted = true;
+    var stars = G.stars(state.folds, levelDef.target), d = { mode: mode, stars: stars, folds: state.folds, target: levelDef.target, outfits: [] };
+    var O = FW.Outfits, before = O.stats();
+    if (mode === 'normal') {
+      LM.saveStars(levelIndex, stars);
+      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone();
+    } else if (mode === 'daily') {
+      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, state.folds);
+      FW.Storage.setDaily(saved);
+      d.streak = FW.Daily.view(saved, meta.date).streak;
+    }
+    d.two = !!route2;
+    d.outfits = O.newly(before, O.stats()).map(function (id) { return FW.I18n.t('outfit.' + id); });
+    pendingWin = d; lastWinInfo = d;
+    return d;
+  }
+
+  // уход с поля в любой момент (назад, меню, другой уровень, ссылка): записать решённое, погасить анимации и окна
+  function abandonField() {
+    if (state && foldTarget && G.isSolved(foldTarget)) { state = foldTarget; } // сгиб, завершающий уровень, ещё анимировался
+    foldTarget = null;
+    if (state && G.isSolved(state)) commitWin();
+    var done = winCommitted;
+    A.cancelAll();
+    resetTransient();
+    winCommitted = done; // «один раз» - свойство попытки: сбрасывается только новой попыткой (begin/restart/undo)
+    UI.hideOverlay(); UI.hideToast();
+  }
+
   function resetTransient() {
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null; setUndoGlow(false);
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null; pendingWin = null; winCommitted = false; foldTarget = null; setUndoGlow(false);
   }
 
   // ---------- уровни ----------
@@ -122,7 +155,7 @@
         snap.getContext('2d').drawImage(canvas, 0, 0);
       } catch (e) { snap = null; }
     }
-    A.cancelAll();
+    abandonField(); // решённый прежний уровень записывается, твины и окна гасятся
     mode = md; meta = mt || {}; hintCache = null; oneDoneToast = false;
     if (md === "normal") levelIndex = idx;
     levelDef = def;
@@ -176,6 +209,7 @@
     var rr = FW.Pathfinding.findRoutes(state.board);
     route = rr.a; walk = { p: 0 };
     route2 = rr.b || null; walk2 = route2 ? { p: 0 } : null;
+    commitWin(); // победа записана сразу: уход во время прогулки её не потеряет
     var P = FW.Pathfinding;
     var d1 = Math.max(400, P.routeUnits(route) * 150); // прыжок через портал идёт вдвое дольше (~300 мс)
     var d2 = route2 ? Math.max(400, P.routeUnits(route2) * 150) : 0;
@@ -248,21 +282,10 @@
   var lastWinInfo = null;
 
   function showWin() {
-    var stars = G.stars(state.folds, levelDef.target), d = { mode: mode, stars: stars, folds: state.folds, target: levelDef.target, outfits: [] };
-    var O = FW.Outfits, before = O.stats();
-    if (mode === 'normal') {
-      LM.saveStars(levelIndex, stars);
-      UI.setStars(LM.getStars(levelIndex), true);
-      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone();
-    } else if (mode === 'daily') {
-      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, state.folds);
-      FW.Storage.setDaily(saved);
-      d.streak = FW.Daily.view(saved, meta.date).streak;
-    }
-    d.two = !!route2;
-    d.outfits = O.newly(before, O.stats()).map(function (id) { return FW.I18n.t('outfit.' + id); });
-    lastWinInfo = d;
-    for (var si = 0; si < stars; si++) FW.Audio.star(si, 0.25 + si * 0.3);
+    var d = pendingWin || commitWin();
+    if (!d || UI.currentScreen()) return; // ушли с поля - окно не открываем
+    if (mode === 'normal') UI.setStars(LM.getStars(levelIndex), true);
+    for (var si = 0; si < d.stars; si++) FW.Audio.star(si, 0.25 + si * 0.3);
     UI.showWin(d);
   }
 
@@ -349,6 +372,7 @@
     FW.Tutorial.onFold();
     FW.Audio.fold();
     var prev = state;
+    foldTarget = ns;
     foldAnim = { fromBoard: prev.board, toBoard: ns.board, move: move, p: 0, reverse: false, cs: curCs() };
     A.tween({
       dur: 450, lock: true,
@@ -356,7 +380,7 @@
       done: function () {
         var v = makeView(nowMs);
         var g = R.foldGeometry(v, foldAnim);
-        state = ns;
+        state = ns; foldTarget = null;
         moveStack.push(move);
         var cs0 = foldAnim.cs;
         foldAnim = null;
@@ -370,7 +394,7 @@
     if (locked()) return false;
     if (!state.history.length) { FW.Audio.invalid(); UI.toast(FW.I18n.t('toast.nothingUndo')); return false; }
     var prev = G.undo(state), cur = state, mv = moveStack.pop();
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; setUndoGlow(false);
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; pendingWin = null; winCommitted = false; setUndoGlow(false);
     if (!mv) { state = prev; updateHud(); requestRender(); return true; }
     foldAnim = { fromBoard: prev.board, toBoard: cur.board, move: mv, p: 1, reverse: true, cs: curCs() };
     FW.Audio.fold();
@@ -643,6 +667,7 @@
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    UI.setLeaveHook(abandonField);
     document.addEventListener('keydown', onKey);
 
     window.addEventListener('resize', resize);
@@ -670,6 +695,7 @@
       };
     },
     loadLevel: function (i) { startLevel(i); },
+    currentLevel: function () { return levelDef; },
     doMove: function (move) { return doFold(move); },
     undo: undo,
     restart: restart,
