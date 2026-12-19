@@ -15,10 +15,11 @@
       ground: ['#8fd16d', '#86c963'], seam: 'rgba(40,80,20,0.05)',
       road: ['#c7a064', '#efd9a4'], roadGlow: null,
       paper: '#f6ebd0', paperThick: '#c9b283', paperEdge: 'rgba(255,255,255,0.9)',
-      island: { tones: ['#94653b', '#7b4f2d', '#8a5c35', '#6b4326', '#94653b', '#7b4f2d', '#6b4326'], grass: '#62ad4c', shadow: '20,45,25' },
+      island: { tones: ['#94653b', '#7b4f2d', '#8a5c35', '#6b4326', '#94653b', '#7b4f2d', '#6b4326'], grass: '#62ad4c', shadow: '20,45,25', kind: 'roots', accent: '#7bd88f' },
       water: { style: 'waves', fill: '#4ba6e0', wave: 'rgba(255,255,255,0.55)', shore: 'rgba(15,65,115,0.40)', extra: null },
       obstacle: { style: 'rock', c: ['#8f979f', '#a7aeb5', 'rgba(255,255,255,0.35)', 'rgba(0,0,0,0.18)'] },
       foldLine: { cut: '#4e2f12', edge: 'rgba(255,244,210,0.85)', glow: 'rgba(255,224,110,0.6)' },
+      confetti: ['#ff5d73', '#ffd23f', '#4fc3f7', '#7bd88f', '#ff9a3c', '#ffffff'],
       decorChance: 35,
       music: { root: 60, scale: [0, 2, 4, 7, 9], bpm: 76, timbre: 'triangle', prog: [0, 3, 4, 2], cutoff: 2600 },
       decor: [
@@ -39,11 +40,12 @@
       ground: ['#dcae62', '#d3a459'], seam: 'rgba(90,50,10,0.07)',
       road: ['#a98a5c', '#fbf4e4'], roadGlow: null,
       paper: '#f7ebcf', paperThick: '#cfae78', paperEdge: 'rgba(255,255,255,0.9)',
-      island: { tones: ['#c98a52', '#b57443', '#bf7f4a', '#a26238', '#c98a52', '#b57443', '#a26238'], grass: '#e6bf72', shadow: '80,45,10' },
+      island: { tones: ['#c98a52', '#b57443', '#bf7f4a', '#a26238', '#c98a52', '#b57443', '#a26238'], grass: '#e6bf72', shadow: '80,45,10', kind: 'sand', accent: '#e6bf72' },
       water: { style: 'oasis', fill: '#22b5c4', wave: 'rgba(255,255,255,0.6)', shore: 'rgba(30,110,70,0.5)', extra: '#3f9a4f' },
       obstacle: { style: 'rock', c: ['#b4573b', '#d17a55', 'rgba(255,225,190,0.4)', 'rgba(60,20,0,0.22)'] },
       foldLine: { cut: '#4e2f12', edge: 'rgba(255,244,210,0.85)', glow: 'rgba(255,240,150,0.6)' },
       decorChance: 33,
+      confetti: ['#e8734a', '#ffd23f', '#2fb5c4', '#fff3d0', '#c0392b', '#f2a65a'],
       music: { root: 62, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 84, timbre: 'triangle', prog: [0, 2, 3, 0], cutoff: 1800 },
       decor: [
         { k: 'cactus', w: 3, c: ['#4f8f4a', '#6fb25c', '#f2a0b8'] },
@@ -63,11 +65,12 @@
       ground: ['#a9cbe3', '#9fc2dc'], seam: 'rgba(20,50,90,0.07)',
       road: ['#7497b5', '#f8fcff'], roadGlow: null,
       paper: '#f1f8fc', paperThick: '#b4cde0', paperEdge: 'rgba(255,255,255,0.95)',
-      island: { tones: ['#9fc4de', '#86aecb', '#93b9d4', '#7099b8', '#9fc4de', '#86aecb', '#7099b8'], grass: '#f2f9fd', shadow: '20,50,90' },
+      island: { tones: ['#9fc4de', '#86aecb', '#93b9d4', '#7099b8', '#9fc4de', '#86aecb', '#7099b8'], grass: '#f2f9fd', shadow: '20,50,90', kind: 'icicles', accent: '#d8f4ff' },
       water: { style: 'floes', fill: '#24508f', wave: 'rgba(190,225,255,0.5)', shore: 'rgba(5,20,60,0.5)', extra: '#e6f4ff' },
       obstacle: { style: 'iceblock', c: ['#4d9ad0', '#9fdcf5', 'rgba(255,255,255,0.7)', 'rgba(10,40,90,0.25)'] },
       foldLine: { cut: '#1f3358', edge: 'rgba(255,255,255,0.9)', glow: 'rgba(255,215,100,0.65)' },
       decorChance: 33,
+      confetti: ['#ffffff', '#7fd0f0', '#4d9ad0', '#c9e8ff', '#ffd23f', '#ff7aa8'],
       music: { root: 69, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 64, timbre: 'sine', prog: [0, 4, 2, 3], cutoff: 3200 },
       decor: [
         { k: 'fir', w: 3, c: ['#3f7a6a', '#f4fbff', '#6b4a30'] },
@@ -86,11 +89,12 @@
       ground: ['#3f6a58', '#386050'], seam: 'rgba(200,180,255,0.07)',
       road: ['#7fd68c', '#f0ffd8'], roadGlow: 'rgba(190,255,170,0.45)',
       paper: '#d8d0f0', paperThick: '#9d90c8', paperEdge: 'rgba(240,235,255,0.9)',
-      island: { tones: ['#5b4a96', '#4a3b80', '#54448c', '#3d3070', '#5b4a96', '#4a3b80', '#3d3070'], grass: '#47b88a', shadow: '20,10,50' },
+      island: { tones: ['#5b4a96', '#4a3b80', '#54448c', '#3d3070', '#5b4a96', '#4a3b80', '#3d3070'], grass: '#47b88a', shadow: '20,10,50', kind: 'glow', accent: '#5fe0d0' },
       water: { style: 'sparkle', fill: '#5b57d6', wave: 'rgba(210,195,255,0.6)', shore: 'rgba(25,10,80,0.5)', extra: '#f6eaff' },
-      obstacle: { style: 'mushroom', c: ['#b23fa0', '#e06fd0', 'rgba(255,235,255,0.55)', 'rgba(0,0,0,0.28)'] },
+      obstacle: { style: 'mushroom', c: ['#94528a', '#b57aab', '#e6cfe0', 'rgba(0,0,0,0.28)'] },
       foldLine: { cut: '#f0e8ff', edge: 'rgba(20,10,45,0.85)', glow: 'rgba(255,230,120,0.6)' },
       decorChance: 38,
+      confetti: ['#ff9ae0', '#5fe0d0', '#bffcf0', '#ffe680', '#c58bff', '#ffffff'],
       music: { root: 57, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 70, timbre: 'sine', prog: [0, 3, 5, 4], cutoff: 2200 },
       decor: [
         { k: 'glowshroom', w: 3, c: ['#5fe0d0', '#bffcf0', '#e6e0d0'] },
@@ -109,11 +113,12 @@
       ground: ['#f8cdb9', '#f3c1ad'], seam: 'rgba(150,60,90,0.10)',
       road: ['#b5607a', '#fffdf6'], roadGlow: null,
       paper: '#fff1e8', paperThick: '#dba9a6', paperEdge: 'rgba(255,255,255,0.95)',
-      island: { tones: ['#fbe3ee', '#efc9de', '#f6d6e6', '#e2b4d0', '#fbe3ee', '#efc9de', '#e2b4d0'], grass: '#ffffff', shadow: '130,60,110' },
+      island: { tones: ['#fbe3ee', '#efc9de', '#f6d6e6', '#e2b4d0', '#fbe3ee', '#efc9de', '#e2b4d0'], grass: '#ffffff', shadow: '130,60,110', kind: 'clouds', accent: '#ffffff' },
       water: { style: 'mist', fill: '#6f86dc', wave: 'rgba(255,255,255,0.6)', shore: 'rgba(40,40,120,0.45)', extra: '#ffffff' },
-      obstacle: { style: 'stormcloud', c: ['#6b5a8e', '#a595c8', 'rgba(255,255,255,0.5)', 'rgba(70,30,80,0.25)'] },
+      obstacle: { style: 'stormcloud', c: ['#58447f', '#7d68a8', 'rgba(255,255,255,0.5)', 'rgba(70,30,80,0.25)'] },
       foldLine: { cut: '#6a2448', edge: 'rgba(255,255,255,0.9)', glow: 'rgba(255,210,90,0.7)' },
       decorChance: 34,
+      confetti: ['#ff7a9c', '#ffd36a', '#ffffff', '#c58bff', '#ff9a6a', '#8fd3ff'],
       music: { root: 65, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 72, timbre: 'sine', prog: [0, 4, 3, 5], cutoff: 3000 },
       decor: [
         { k: 'puff', w: 3, c: ['#ffffff', '#f6d9e6'] },
@@ -131,11 +136,12 @@
       ground: ['#4c515b', '#444953'], seam: 'rgba(160,230,230,0.08)',
       road: ['#2fb8ab', '#e8fffb'], roadGlow: 'rgba(100,235,220,0.38)',
       paper: '#b9c4cf', paperThick: '#6c7684', paperEdge: 'rgba(235,250,255,0.85)',
-      island: { tones: ['#6f7885', '#5b6370', '#666e7b', '#4c5360', '#6f7885', '#5b6370', '#4c5360'], grass: '#aab6c4', shadow: '4,8,22' },
+      island: { tones: ['#6f7885', '#5b6370', '#666e7b', '#4c5360', '#6f7885', '#5b6370', '#4c5360'], grass: '#aab6c4', shadow: '4,8,22', kind: 'moon', accent: '#7ff0ff' },
       water: { style: 'moonlake', fill: '#0e6a86', wave: 'rgba(170,250,245,0.5)', shore: 'rgba(0,25,45,0.55)', extra: '#d4fffa' },
-      obstacle: { style: 'moonrock', c: ['#2b2f3a', '#59606f', 'rgba(120,255,235,0.6)', 'rgba(0,0,0,0.35)'] },
+      obstacle: { style: 'moonrock', c: ['#2b2f3a', '#8A93A3', '#2fd6c8', 'rgba(0,0,0,0.35)'] },
       foldLine: { cut: '#e6fffa', edge: 'rgba(8,22,32,0.9)', glow: 'rgba(255,230,120,0.65)' },
       decorChance: 38,
+      confetti: ['#7ff0ff', '#fff6c4', '#ffffff', '#2fb8ab', '#9aa2ff', '#ffd23f'],
       music: { root: 55, scale: [0, 2, 3, 7, 10], bpm: 56, timbre: 'sine', prog: [0, 3, 4, 2], cutoff: 1500 },
       decor: [
         { k: 'crater', w: 3, c: ['#383c45', '#5d6370', '#2fb8ab'] },
@@ -151,7 +157,7 @@
     }
   ];
 
-  Themes.REQUIRED = ['name', 'ground', 'seam', 'road', 'paper', 'paperThick', 'paperEdge', 'island', 'water', 'obstacle', 'decor', 'decorChance', 'foldLine', 'music', 'ui'];
+  Themes.REQUIRED = ['confetti', 'name', 'ground', 'seam', 'road', 'paper', 'paperThick', 'paperEdge', 'island', 'water', 'obstacle', 'decor', 'decorChance', 'foldLine', 'music', 'ui'];
   Themes.get = function (world) { return Themes[world] || Themes[0]; };
   FW.Themes = Themes;
 })(window.FW = window.FW || {});

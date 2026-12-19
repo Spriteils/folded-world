@@ -78,18 +78,14 @@
 
   // ---------- уровни ----------
   var tutApi = {
-    geom: function (line) { return state ? R.lineGeometry(makeView(nowMs), line) : null; },
+    geom: function (line) { if (!state) return null; var v = makeView(nowMs), a = R.arrowAnchor(v, line); return { x1: a.x, y1: a.y, x2: a.x, y2: a.y }; },
     cs: function () { return curCs(); },
     refresh: function () { updateHud(); }
   };
 
   // тема мира -> CSS-переменные (фон, шапка, кнопки, подсказка)
   function applyTheme(world) {
-    var u = FW.Themes.get(world).ui, st = document.documentElement.style;
-    st.setProperty("--bg1", u.bg[0]); st.setProperty("--bg2", u.bg[1]); st.setProperty("--bg3", u.bg[2]);
-    st.setProperty("--bar", u.bar); st.setProperty("--barLine", u.barLine);
-    st.setProperty("--accent", u.accent); st.setProperty("--accentBorder", u.accentBorder); st.setProperty("--ink", u.ink);
-    st.setProperty("--tip", u.tip); st.setProperty("--tipBorder", u.tipBorder);
+    UI.applyTheme(world); // CSS-переменные и фон-пейзаж (ui.js, scenery.js)
   }
 
   function loadLevel(i) {
@@ -171,7 +167,7 @@
   function startConfetti(cb) {
     var v = makeView(nowMs), b = state.board, cs = v.cs, i, seed = 12345 + state.folds * 77;
     function rnd() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
-    var cols = ['#ff5d73', '#ffd23f', '#4fc3f7', '#7bd88f', '#ff9a3c', '#c58bff', '#ffffff'];
+    var cols = (FW.Themes.get(levelDef.world || 0).confetti || ['#ff5d73', '#ffd23f', '#4fc3f7', '#7bd88f', '#ff9a3c', '#ffffff']);
     var parts = [], gx = v.pos.x + b.w * cs / 2, gy = v.pos.y + b.h * cs / 2;
     var goalCell = null;
     for (i = 0; i < b.cells.length; i++) if (b.cells[i].type === 'goal') goalCell = { x: i % b.w, y: Math.floor(i / b.w) };
@@ -187,13 +183,29 @@
         col: cols[Math.floor(rnd() * cols.length)]
       });
     }
+    for (i = 0; i < 50; i++) { // досыпается под окном победы
+      var w2 = cs * (0.1 + rnd() * 0.08);
+      parts.push({
+        t0: 0.5 + rnd() * 0.9,
+        x: rnd() * cssW, y: -10 - rnd() * 40,
+        vx: (rnd() - 0.5) * cs * 1.5, vy: cs * (0.5 + rnd() * 1.5),
+        r: rnd() * 6.28, vr: (rnd() - 0.5) * 16, w: w2, h: w2 * (0.5 + rnd() * 0.5),
+        col: cols[Math.floor(rnd() * cols.length)]
+      });
+    }
     FW.Audio.win();
-    var dur = 0.9;
-    confetti = { t: 0, dur: dur, parts: parts };
+    var dur = 2; // конфетти идёт 2 с; окно победы появляется через ~0.9 с, потом кадры прекращаются
+    var c = { t: 0, dur: dur, parts: parts };
+    confetti = c;
+    A.tween({ // сам показ: блокирует ввод до окна победы
+      dur: 900, lock: true,
+      update: function () {},
+      done: function () { cb(); }
+    });
     A.tween({
-      dur: dur * 1000, lock: true,
-      update: function (p) { confetti.t = p * dur; },
-      done: function () { confetti = null; cb(); }
+      dur: dur * 1000, lock: false,
+      update: function (p) { c.t = p * dur; },
+      done: function () { if (confetti === c) confetti = null; requestRender(); }
     });
   }
 
