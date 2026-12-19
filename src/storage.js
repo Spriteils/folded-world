@@ -7,7 +7,7 @@
   var VERSION = 1;
 
   function defaultSettings() { return { music: 0.7, sfx: 0.8, vibration: true, language: null, tutorialSeen: {} }; }
-  var TUT_KEYS = ['t1', 't2', 't8', 't10'];
+  var TUT_KEYS = ['t1', 't2', 't8', 't10', 't21', 't31'];
   function cleanTut(v) {
     var r = {};
     if (v && typeof v === 'object') for (var i = 0; i < TUT_KEYS.length; i++) if (v[TUT_KEYS[i]] === true) r[TUT_KEYS[i]] = true;

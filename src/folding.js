@@ -18,10 +18,18 @@
 
   function union(a, b) { return a.conn | b.conn; }
 
-  // Возвращает новую клетку или null (INVALID)
+  // Возвращает новую клетку (без булавки: pin ставит computeFold) или null (INVALID)
   function combine(a, b) {
     var ta = a.type, tb = b.type;
     var sg, other;
+
+    // P1-P4: портал (проверяется раньше правил 1-9)
+    if (ta === T.PORTAL || tb === T.PORTAL) {
+      if (isSG(ta) || isSG(tb)) return null;                                    // P1
+      if (ta === T.OBSTACLE || tb === T.OBSTACLE) return B.makeCell(T.OBSTACLE, 0); // P2
+      if (ta === T.WATER || tb === T.WATER) return B.makeCell(T.WATER, 0);          // P3
+      return B.makeCell(T.PORTAL, union(a, b));                                     // P4
+    }
 
     // 1, 2: препятствие
     if (ta === T.OBSTACLE || tb === T.OBSTACLE) {
@@ -67,6 +75,29 @@
     return B.makeCell(c.type, m);
   }
 
+  // есть ли булавка в клетках движущейся части: координаты m0..m1-1 вдоль оси сгиба
+  function movingPinned(board, axis, m0, m1) {
+    for (var y = 0; y < board.h; y++) {
+      for (var x = 0; x < board.w; x++) {
+        var c = axis === 'V' ? x : y;
+        if (c >= m0 && c < m1 && board.cells[y * board.w + x].pin) return true;
+      }
+    }
+    return false;
+  }
+
+  // Ход недопустим именно из-за булавки: линия есть, размер допустим, но в движущейся части есть булавка.
+  function blockedByPin(state, move) {
+    if (!state || !move || !validSide(move.axis, move.side) || !hasLine(state.lines, move.axis, move.at)) return false;
+    var board = state.board, k = move.at, size = move.axis === 'V' ? board.w : board.h;
+    if (k < 1 || k > size - 1) return false;
+    var first = (move.side === 'left' || move.side === 'top');
+    var ms = first ? k : size - k;
+    if (ms > size - ms) return false;
+    var m0 = first ? 0 : k;
+    return movingPinned(board, move.axis, m0, m0 + ms);
+  }
+
   // Основная работа: возвращает { board, lines } или null.
   function computeFold(state, move) {
     if (!state || !move) return null;
@@ -88,6 +119,8 @@
     var m0 = movingFirst ? 0 : k;           // начало движущейся части
     var m1 = m0 + movingSize;               // конец (не включительно)
 
+    if (movingPinned(board, axis, m0, m1)) return null; // булавка в движущейся части
+
     var newW = axis === 'V' ? fixedSize : board.w;
     var newH = axis === 'H' ? fixedSize : board.h;
     var cells = [];
@@ -103,8 +136,9 @@
           var movedCell = axis === 'V' ? B.cell(board, partner, oy) : B.cell(board, ox, partner);
           result = combine(fixedCell, mirrorCell(movedCell, axis));
           if (result === null) return null;
+          if (fixedCell.pin) result = B.makeCell(result.type, result.conn, true); // pin результата = pin неподвижной клетки
         } else {
-          result = B.makeCell(fixedCell.type, fixedCell.conn);
+          result = B.makeCell(fixedCell.type, fixedCell.conn, fixedCell.pin);
         }
         cells.push(result);
       }
@@ -153,5 +187,5 @@
     return moves;
   }
 
-  FW.Folding = { combine: combine, canFold: canFold, fold: fold, listMoves: listMoves };
+  FW.Folding = { combine: combine, canFold: canFold, fold: fold, listMoves: listMoves, blockedByPin: blockedByPin };
 })(window.FW = window.FW || {});

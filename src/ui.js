@@ -204,7 +204,7 @@
         var info;
         if (!has) info = FW.I18n.t('worlds.soon');
         else if (!open) info = FW.I18n.t('worlds.locked');
-        else info = '★ ' + LM.worldStars(w) + ' / ' + LM.worldMaxStars();
+        else info = '★ ' + LM.worldStars(w) + ' / ' + LM.worldMaxStars(w);
         var th = FW.Themes.get(w);
         b.style.background = "linear-gradient(90deg, " + th.ui.card[0] + ", " + th.ui.card[1] + ")";
         var ic = document.createElement("canvas");

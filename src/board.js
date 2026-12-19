@@ -9,7 +9,7 @@
 
   var TYPES = {
     EMPTY: 'empty', PATH: 'path', START: 'start', GOAL: 'goal',
-    BRIDGE: 'bridge', WATER: 'water', OBSTACLE: 'obstacle'
+    BRIDGE: 'bridge', WATER: 'water', OBSTACLE: 'obstacle', PORTAL: 'portal'
   };
 
   function opposite(d) {
@@ -36,13 +36,16 @@
     return m;
   }
 
-  function makeCell(type, conn) {
-    return Object.freeze({ type: type, conn: conn | 0 });
+  // pin (булавка) - признак клетки, а не тип; поле есть только у приколотых клеток
+  function makeCell(type, conn, pin) {
+    var c = { type: type, conn: conn | 0 };
+    if (pin) c.pin = true;
+    return Object.freeze(c);
   }
 
   function isWalkable(cell) {
     var t = cell.type;
-    return t === TYPES.PATH || t === TYPES.START || t === TYPES.GOAL || t === TYPES.BRIDGE;
+    return t === TYPES.PATH || t === TYPES.START || t === TYPES.GOAL || t === TYPES.BRIDGE || t === TYPES.PORTAL;
   }
 
   var SYMBOLS = {
@@ -51,6 +54,7 @@
     '~': [TYPES.WATER, 0],
     'S': [TYPES.START, ALL],
     'G': [TYPES.GOAL, ALL],
+    'O': [TYPES.PORTAL, ALL],
     '─': [TYPES.PATH, LEFT | RIGHT],        // horizontal line
     '│': [TYPES.PATH, UP | DOWN],           // vertical line
     '┌': [TYPES.PATH, RIGHT | DOWN],        // top-left corner
@@ -66,8 +70,8 @@
     '‖': [TYPES.BRIDGE, UP | DOWN]          // double vertical bar
   };
 
-  // parseMap(['S─.#', ...]) -> { w, h, cells } ; cells[y*w+x]
-  function parseMap(rows) {
+  // parseMap(['S─.#', ...], [{x,y}]) -> { w, h, cells } ; cells[y*w+x]; pins - необязательный список булавок
+  function parseMap(rows, pins) {
     var h = rows.length;
     if (h === 0) throw new Error('parseMap: empty map');
     var w = rows[0].length;
@@ -81,6 +85,14 @@
         cells.push(makeCell(def[0], def[1]));
       }
     }
+    if (pins) {
+      for (var i = 0; i < pins.length; i++) {
+        var px = pins[i].x, py = pins[i].y;
+        if (px < 0 || py < 0 || px >= w || py >= h) throw new Error('parseMap: pin out of board at ' + px + ',' + py);
+        var old = cells[py * w + px];
+        cells[py * w + px] = makeCell(old.type, old.conn, true);
+      }
+    }
     return { w: w, h: h, cells: cells };
   }
 
@@ -92,13 +104,13 @@
   function cloneBoard(board) {
     var cells = [];
     for (var i = 0; i < board.cells.length; i++) {
-      cells.push(makeCell(board.cells[i].type, board.cells[i].conn));
+      cells.push(makeCell(board.cells[i].type, board.cells[i].conn, board.cells[i].pin));
     }
     return { w: board.w, h: board.h, cells: cells };
   }
 
   var TYPE_CODE = {
-    empty: 'e', path: 'p', start: 's', goal: 'g', bridge: 'b', water: 'w', obstacle: 'o'
+    empty: 'e', path: 'p', start: 's', goal: 'g', bridge: 'b', water: 'w', obstacle: 'o', portal: 'q'
   };
 
   // Стабильная строка: "WxH:" + для каждой клетки код типа + hex маски
@@ -106,7 +118,7 @@
     var parts = [];
     for (var i = 0; i < board.cells.length; i++) {
       var c = board.cells[i];
-      parts.push(TYPE_CODE[c.type] + c.conn.toString(16));
+      parts.push(TYPE_CODE[c.type] + c.conn.toString(16) + (c.pin ? '!' : ''));
     }
     return board.w + 'x' + board.h + ':' + parts.join(',');
   }

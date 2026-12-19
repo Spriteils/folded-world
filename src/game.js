@@ -8,7 +8,7 @@
     for (var i = 0; i < levelDef.lines.length; i++) {
       lines.push({ axis: levelDef.lines[i].axis, at: levelDef.lines[i].at });
     }
-    return { board: FW.Board.parseMap(levelDef.map), lines: lines, history: [], folds: 0 };
+    return { board: FW.Board.parseMap(levelDef.map, levelDef.pins), lines: lines, history: [], folds: 0 };
   }
 
   // Новое состояние или null, если ход недопустим

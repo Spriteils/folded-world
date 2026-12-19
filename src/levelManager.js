@@ -1,8 +1,7 @@
 // levelManager.js - доступ к уровням, мирам и прогрессу (через FW.Storage). Без DOM.
 (function (FW) {
   'use strict';
-  var WORLDS = [{ name: 'Зелёный остров' }, { name: 'Пустыня' }, { name: 'Ледяной остров' }, { name: 'Волшебный лес' }];
-  var PER_WORLD = 5;
+  var WORLDS = [{}, {}, {}, {}, {}, {}]; // 6 миров; названия - в i18n (world.N)
 
   function worldOf(i) { return FW.Levels[i].world || 0; }
   function idOf(i) { return FW.Levels[i].id; }
@@ -30,7 +29,7 @@
       for (var k = 0; k < l.length; k++) s += LM.getStars(l[k]);
       return s;
     },
-    worldMaxStars: function () { return PER_WORLD * 3; },
+    worldMaxStars: function (w) { return levelsOfWorld(w).length * 3; },
     worldHasLevels: function (w) { return levelsOfWorld(w).length > 0; },
     // мир открыт, если в нём есть уровни и открыт его первый уровень
     isWorldUnlocked: function (w) {

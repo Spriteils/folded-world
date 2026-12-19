@@ -13,6 +13,7 @@
   var selected = null, hoverMove = null, hint = null;
   var route = null, walk = null, foldAnim = null;
   var previewMove = null, confetti = null; // превью складываемой половины; частицы победы
+  var pinWobble = null; // { move, p }: короткое покачивание булавок блокирующей половины
   var xfade = null; // кроссфейд: снимок прежней доски {img, p}
   var settleAnim = null; // { pos0, cs0, p }: после сгиба доска плавно едет в центр и масштабируется под область
 
@@ -42,7 +43,7 @@
     var v = {
       cssW: cssW, cssH: cssH, dpr: dpr, cs: fit, time: now / 1000, state: state,
       world: levelDef ? (levelDef.world || 0) : 0, levelId: levelDef ? levelDef.id : 1,
-      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, hint: null, route: route, walk: walk, foldAnim: foldAnim
+      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, pinWobble: pinWobble, hint: null, route: route, walk: walk, foldAnim: foldAnim
     };
     if (foldAnim) {
       v.cs = foldAnim.cs; // на время сгиба масштаб фиксирован
@@ -72,7 +73,7 @@
   }
 
   function resetTransient() {
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null;
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null;
   }
 
   // ---------- уровни ----------
@@ -148,13 +149,16 @@
     if (!G.isSolved(state)) return;
     route = FW.Pathfinding.findRoute(state.board);
     walk = { p: 0 };
-    var dur = Math.max(400, (route.length - 1) * 150);
+    var dur = Math.max(400, FW.Pathfinding.routeUnits(route) * 150); // прыжок через портал идёт вдвое дольше (~300 мс)
     A.tween({
       dur: dur, lock: true,
       update: function (p) {
         walk.p = p;
-        var si = Math.floor(p * (route.length - 1));
-        if (si !== walk.si) { if (walk.si !== undefined) FW.Audio.step(); walk.si = si; }
+        var seg = FW.Pathfinding.locate(route, p), si = seg.i;
+        if (si !== walk.si) {
+          if (seg.jump) FW.Audio.portal(); else if (walk.si !== undefined) FW.Audio.step();
+          walk.si = si;
+        }
       },
       done: function () {
         walk.p = 1;
@@ -202,10 +206,27 @@
   }
 
   // ---------- действия ----------
+  // ход заблокирован булавкой: свой тост и короткое (350 мс) покачивание булавок; ввод не блокируется, после покачивания кадры не идут
+  function pinBlocked(move) {
+    UI.toast(FW.I18n.t('toast.pinned'));
+    var w = { move: move, p: 0 };
+    pinWobble = w;
+    A.tween({
+      dur: 350, lock: false,
+      update: function (p) { w.p = p; },
+      done: function () { if (pinWobble === w) pinWobble = null; }
+    });
+    requestRender();
+  }
+
   function doFold(move) {
     if (locked()) return false;
     var ns = G.applyMove(state, move);
-    if (!ns) { FW.Audio.invalid(); UI.toast(FW.I18n.t('toast.noFold')); return false; }
+    if (!ns) {
+      FW.Audio.invalid();
+      if (FW.Folding.blockedByPin(state, move)) pinBlocked(move); else UI.toast(FW.I18n.t('toast.noFold'));
+      return false;
+    }
     selected = null; hoverMove = null; hint = null; route = null; walk = null;
     UI.vibrate(25);
     FW.Tutorial.onFold();
@@ -385,7 +406,7 @@
     if (!r.valid) {
       FW.Audio.invalid();
       selected = { axis: r.line.axis, at: r.line.at };
-      UI.toast(FW.I18n.t('toast.otherSide'));
+      if (r.move && FW.Folding.blockedByPin(state, r.move)) pinBlocked(r.move); else UI.toast(FW.I18n.t('toast.otherSide'));
       return;
     }
     doFold(r.move);

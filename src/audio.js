@@ -95,6 +95,8 @@
     function click() { sfx(function (t) { tone('triangle', 720, 520, t, 0.06, 0.3); noise(t, 0.03, 0.12, 'highpass', 4000, 4000, 0.7); }); }
     function step() { sfx(function (t) { noise(t, 0.07, 0.2, 'lowpass', 600, 300, 0.8); tone('sine', 150, 90, t, 0.08, 0.14); }); }
     function invalid() { sfx(function (t) { tone('sine', 170, 70, t, 0.2, 0.4); noise(t, 0.08, 0.12, 'lowpass', 400, 200, 0.8); }); }
+    // портал: шорох воздуха и два звонких тона вверх (вход и выход), ~0.3 с
+    function portal() { sfx(function (t) { noise(t, 0.3, 0.18, 'bandpass', 500, 2400, 2.2); tone('sine', 420, 880, t, 0.18, 0.22, 0.01); tone('sine', 880, 1320, t + 0.15, 0.2, 0.2, 0.01); }); }
     function win() {
       sfx(function (t) {
         var notes = [72, 76, 79, 84];
@@ -248,7 +250,7 @@
 
     return {
       create: create, init: init, unlock: unlock, refresh: refresh, setWorld: setWorld,
-      fold: fold, click: click, step: step, invalid: invalid, win: win, star: star,
+      fold: fold, click: click, step: step, invalid: invalid, portal: portal, win: win, star: star,
       composeMusic: composeMusic,
       stats: function () { return { state: ctx ? ctx.state : 'none', world: curWorld, want: wantWorld, nodes: nodesCreated, cached: Object.keys(cache).length, failed: failed }; }
     };
