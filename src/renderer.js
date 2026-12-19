@@ -1331,7 +1331,7 @@
           ctx.moveTo(X(-0.7), Y(0.1)); ctx.quadraticCurveTo(X(-1.0), Y(0.5), X(-1.0), Y(0.95)); ctx.moveTo(X(-0.55), Y(0.2)); ctx.quadraticCurveTo(X(-0.6), Y(0.6), X(-0.55), Y(0.9)); ctx.moveTo(X(0.7), Y(0.1)); ctx.quadraticCurveTo(X(1.0), Y(0.5), X(1.02), Y(0.95)); ctx.moveTo(X(0.55), Y(0.2)); ctx.quadraticCurveTo(X(0.6), Y(0.6), X(0.58), Y(0.9)); ctx.stroke(); ctx.restore(); }
         for (i = -1; i <= 1; i += 2) { ctx.beginPath(); ctx.moveTo(X(i * 0.95), Y(0.1)); ctx.lineTo(X(i * 1.2), Y(-0.4)); ctx.lineTo(X(i * 0.8), Y(-0.2)); ctx.closePath(); fillStroke(vgrad(Y(-0.4), Y(0.1), CVL0, CV0, X(-1), X(1)), CVD0); }
       } else if (id === 'astronaut') { // контур стекла позади (лапы и хвост рисуются поверх него снаружи)
-        ctx.beginPath(); ctx.arc(cx, cy - r * 0.22, r * 1.38, 0, TAU); ctx.strokeStyle = '#8fb0d8'; ctx.lineWidth = Math.max(1.6, r * 0.07); ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.rect(cx - r * 2, cy - r * 2.2, r * 4, r * 2.82); ctx.clip(); ctx.beginPath(); ctx.arc(cx, cy - r * 0.22, r * 1.38, 0, TAU); ctx.strokeStyle = '#8fb0d8'; ctx.lineWidth = Math.max(1.6, r * 0.07); ctx.stroke(); ctx.restore(); // обрезано по ободу
       }
     } else if (id === 'scarf') {
       var SC = '#d9393f', SL = '#f06a69', SD = '#9c2b38', SS = '#a8222c';
@@ -1512,19 +1512,19 @@
       var SR = '#d92b3a', SRL = '#f46b6b', SRD = '#6e0c1c', SF = '#ffffff', SFD = '#c3c8d8';
       var scone = function () {
         ctx.beginPath(); ctx.moveTo(X(0.92), Y(-0.72)); ctx.quadraticCurveTo(X(0.7), Y(-1.1), X(0.3), Y(-1.5)); ctx.quadraticCurveTo(X(-0.45), Y(-1.7), X(-0.95), Y(-1.1));
-        ctx.quadraticCurveTo(X(-1.25), Y(-0.8), X(-1.12), Y(-0.5)); ctx.quadraticCurveTo(X(-0.95), Y(-0.4), X(-0.85), Y(-0.6)); ctx.lineTo(X(-0.5), Y(-0.72)); ctx.quadraticCurveTo(X(0), Y(-0.58), X(0.92), Y(-0.72)); ctx.closePath();
+        ctx.quadraticCurveTo(X(-1.32), Y(-0.85), X(-1.22), Y(-0.32)); ctx.quadraticCurveTo(X(-1.2), Y(-0.08), X(-1.05), Y(0.0)); ctx.quadraticCurveTo(X(-0.98), Y(-0.2), X(-0.85), Y(-0.6)); ctx.lineTo(X(-0.5), Y(-0.72)); ctx.quadraticCurveTo(X(0), Y(-0.58), X(0.92), Y(-0.72)); ctx.closePath();
       };
       var sfur = function () { ctx.beginPath(); ctx.moveTo(X(-1.04), Y(-0.76)); ctx.quadraticCurveTo(X(0), Y(-0.58), X(1.04), Y(-0.76)); ctx.lineTo(X(1.0), Y(-0.46)); ctx.quadraticCurveTo(X(0), Y(-0.2), X(-1.0), Y(-0.46)); ctx.closePath(); };
       headShadow(function () { scone(); sfur(); });
       scone(); fillStroke(vgrad(Y(-1.4), Y(-0.5), SRL, SR, X(-0.8), X(0.9)), SRD);
       if (!sm) { ctx.save(); scone(); ctx.clip(); ctx.strokeStyle = 'rgba(110,12,28,0.5)'; ctx.lineWidth = lw * 0.8; ctx.beginPath(); ctx.moveTo(X(0.1), Y(-1.28)); ctx.quadraticCurveTo(X(-0.35), Y(-1.0), X(-0.7), Y(-0.9)); ctx.stroke(); ctx.restore(); }
       sfur(); fillStroke(vgrad(Y(-0.8), Y(-0.25), SF, SFD, X(-1), X(1)), SFD);
-      var ppx = X(-1.08), ppy = Y(-0.42), ppr = r * (sm ? 0.22 : 0.2);
+      var ppx = X(-1.1), ppy = Y(0.04), ppr = r * (sm ? 0.22 : 0.2);
       ctx.beginPath(); for (i = 0; i < 9; i++) { var q1 = i / 9 * TAU, q2 = (i + 0.5) / 9 * TAU, q3 = (i + 1) / 9 * TAU; if (i === 0) ctx.moveTo(ppx + Math.cos(q1) * ppr * 0.9, ppy + Math.sin(q1) * ppr * 0.9); ctx.quadraticCurveTo(ppx + Math.cos(q2) * ppr * 1.3, ppy + Math.sin(q2) * ppr * 1.3, ppx + Math.cos(q3) * ppr * 0.9, ppy + Math.sin(q3) * ppr * 0.9); } ctx.closePath();
       fillStroke(vgrad(ppy - ppr, ppy + ppr, '#ffffff', SFD, ppx - ppr, ppx + ppr), SFD);
     } else if (id === 'astronaut') { // спереди: лёгкая заливка по краю, блики, обод у шеи
       var AW = '#f4f7ff', AWD = '#7d8bb0';
-      ctx.save(); ctx.beginPath(); ctx.rect(cx - r * 2, cy - r * 2, r * 4, r * 2.72); ctx.clip();
+      ctx.save(); ctx.beginPath(); ctx.rect(cx - r * 2, cy - r * 2.2, r * 4, r * 2.82); ctx.clip();
       ctx.beginPath(); ctx.arc(cx, cy - r * 0.22, r * 1.38, 0, TAU); g = ctx.createRadialGradient(cx, cy - r * 0.22, r * 1.0, cx, cy - r * 0.22, r * 1.38); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0.16)'); ctx.fillStyle = g; ctx.fill();
       ctx.strokeStyle = '#8fb0d8'; ctx.lineWidth = Math.max(1.6, r * 0.07); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineCap = 'round';
@@ -2174,7 +2174,7 @@
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     return c;
   }
-  function drawGhostTiles(c2, tb, tp, cs, bd, offC, offR) {
+  function drawGhostTiles(c2, tb, tp, cs, bd, offC, offR, outfit) {
     var i, j;
     for (j = 0; j < tb.h; j++) {
       for (i = 0; i < tb.w; i++) {
@@ -2186,7 +2186,7 @@
         else if (ty === T.OBSTACLE) drawObstacle(c2, x, y, cs);
         else if (ty === T.PORTAL) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawPortal(c2, x, y, cs); }
         else if (ty === T.GOAL) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawGoal(c2, x, y, cs); }
-        else if (ty === T.START) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawCharacter(c2, x + cs / 2, y + cs / 2 + cs * 0.06, cs, 0, 0); }
+        else if (ty === T.START) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawCharacter(c2, x + cs / 2, y + cs / 2 + cs * 0.06, cs, 0, 0, "fox", outfit); }
         else if (ty === TY_START2) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawCharacter(c2, x + cs / 2, y + cs / 2 + cs * 0.06, cs, 0, 0, 'panda'); }
         else if (ty === TY_GOAL2) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawGoal2(c2, x, y, cs); }
         else if (ty === TY_KEY) { drawRoad(c2, connectedMask(tb, i, j), x, y, cs, true); drawKey(c2, x, y, cs); }
@@ -2215,7 +2215,7 @@
       var la = ghostCv('a', W, H), lb = ghostCv('b', W, H), a2 = la.getContext('2d'), b2 = lb.getContext('2d');
       a2.setTransform(1, 0, 0, 1, 0, 0); a2.clearRect(0, 0, W, H); a2.setTransform(dpr, 0, 0, dpr, 0, 0);
       var pn = NOPIN; NOPIN = true;
-      drawGhostTiles(a2, tb, tp, cs, bd, offC, offR);
+      drawGhostTiles(a2, tb, tp, cs, bd, offC, offR, view.outfit);
       NOPIN = pn;
       b2.setTransform(1, 0, 0, 1, 0, 0); b2.globalCompositeOperation = 'source-over'; b2.clearRect(0, 0, W, H);
       b2.drawImage(la, 0, 0); b2.globalCompositeOperation = 'source-in'; b2.fillStyle = '#ffffff'; b2.fillRect(0, 0, W, H);
@@ -2264,19 +2264,27 @@
     // дуга-стрелка от линии сгиба в сторону движения: половина перелетает через линию
     var isVp = mv.axis === 'V', dirp = first ? 1 : -1, hing = isVp ? pos.x + mv.at * cs : pos.y + mv.at * cs;
     var ar = Math.min(cs * 0.9, (isVp ? rg.w : rg.h) * 0.45), lift = cs * 0.55, mid = isVp ? pos.y + bd.h * cs / 2 : pos.x + bd.w * cs / 2;
-    (function () { // ряд (столбец) без героев, целей, ключа, двери и портала - стрелка их не закрывает
-      var nL = isVp ? bd.h : bd.w, best = -1, bd2 = 1e9, q, u0 = Math.floor((hing - ar - (isVp ? pos.x : pos.y)) / cs), u1 = Math.floor((hing + ar - (isVp ? pos.x : pos.y)) / cs), u, bad;
+    var arrowAlpha = 1;
+    (function () { // ряд (столбец) вдоль линии с наименьшей занятостью под стрелкой и в результате сгиба; при равенстве ближе к середине
+      var nL = isVp ? bd.h : bd.w, best = -1, bestScore = 1e9, bd2 = 1e9, q, org = isVp ? pos.x : pos.y, u0 = Math.max(0, Math.floor((hing - ar - org) / cs)), u1 = Math.floor((hing + ar - org) / cs), u, sc2;
+      var offU = isVp ? offC : offR, offV = isVp ? offR : offC;
+      function occ(c) { return !!c && (!!c.conn || c.type === T.START || c.type === T.GOAL || c.type === TY_START2 || c.type === TY_GOAL2 || c.type === TY_KEY || c.type === TY_DOOR || c.type === T.PORTAL); }
       for (q = 0; q < nL; q++) {
-        bad = false;
-        for (u = u0; u <= u1; u++) { var qc = isVp ? B.cell(bd, u, q) : B.cell(bd, q, u); if (qc && (qc.type === T.START || qc.type === T.GOAL || qc.type === TY_START2 || qc.type === TY_GOAL2 || qc.type === TY_KEY || qc.type === TY_DOOR || qc.type === T.PORTAL)) bad = true; }
-        if (!bad && Math.abs(q + 0.5 - nL / 2) < bd2) { bd2 = Math.abs(q + 0.5 - nL / 2); best = q; }
+        sc2 = 0;
+        for (u = u0; u <= u1; u++) {
+          if (isVp ? u >= bd.w : u >= bd.h) continue;
+          if (occ(isVp ? B.cell(bd, u, q) : B.cell(bd, q, u))) sc2++;
+          if (ns) { var rc = isVp ? B.cell(ns.board, u - offU, q - offV) : B.cell(ns.board, q - offV, u - offU); if (occ(rc)) sc2++; }
+        }
+        if (sc2 < bestScore || (sc2 === bestScore && Math.abs(q + 0.5 - nL / 2) < bd2)) { bestScore = sc2; bd2 = Math.abs(q + 0.5 - nL / 2); best = q; }
       }
       if (best >= 0) mid = (isVp ? pos.y : pos.x) + (best + 0.5) * cs;
+      if (bestScore > 0) arrowAlpha = 0.55;
     })();
     var sx0 = hing - dirp * ar, sx1 = hing + dirp * ar;
     function P(u, v) { return isVp ? [u, v] : [v, u]; }
     var pa = P(sx0, mid), pc = P(hing, mid - lift * 2), pb = P(sx1, mid), tg = [pb[0] - pc[0], pb[1] - pc[1]], tl = Math.sqrt(tg[0] * tg[0] + tg[1] * tg[1]) || 1, ux = tg[0] / tl, uy = tg[1] / tl;
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.globalAlpha = arrowAlpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
     [['rgba(255,255,255,0.95)', 7], ['#FFAE22', 3.5]].forEach(function (st2) {
       ctx.strokeStyle = st2[0]; ctx.fillStyle = st2[0]; ctx.lineWidth = st2[1];
       ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.quadraticCurveTo(pc[0], pc[1], pb[0], pb[1]); ctx.stroke();
