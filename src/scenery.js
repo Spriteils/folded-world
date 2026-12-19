@@ -372,7 +372,7 @@
       }
     }
 
-    if (kind === 'city') lanternString(ctx, w, h * 0.1, h * 0.05, 9, p.lite, rnd);
+    if (kind === 'city' && garland) lanternString(ctx, w, h * 0.1, h * 0.05, 9, p.lite, rnd);
     if (kind === 'city') { // канал внизу: глубокая синяя вода и мягкие короткие горизонтальные блики
       var cy0 = h * 0.88, cg = ctx.createLinearGradient(0, cy0 - h * 0.04, 0, h);
       cg.addColorStop(0, 'rgba(42,43,99,0)'); cg.addColorStop(0.3, 'rgba(42,43,99,0.9)'); cg.addColorStop(1, '#1c1d45');
@@ -424,6 +424,8 @@
     paint(true);
   }
 
+  var garland = true; // гирлянду города можно отключить на экране гардероба (не рисуется за героем)
+  function setGarland(on) { on = !!on; if (on === garland) return; garland = on; if (curWorld === 7) paint(true); }
   function setWorld(w) {
     w = Math.max(0, Math.min(KINDS.length - 1, w | 0));
     if (w === curWorld) return;
@@ -432,7 +434,7 @@
   }
 
   FW.Scenery = {
-    init: init, setWorld: setWorld, draw: draw, layerColors: layerColors, bgAt: bgAt, lum: lum, islet: islet,
+    init: init, setWorld: setWorld, setGarland: setGarland, draw: draw, layerColors: layerColors, bgAt: bgAt, lum: lum, islet: islet,
     mix: mix, cloudPath: cloudPath, kinds: KINDS, getWorld: function () { return curWorld; }
   };
 })(window.FW = window.FW || {});

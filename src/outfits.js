@@ -4,8 +4,9 @@
   'use strict';
 
   var LIST = [
-    { id: 'scarf', stars: 10 }, { id: 'cap', stars: 25 }, { id: 'bow', stars: 40 }, { id: 'glasses', stars: 60 },
-    { id: 'beanie', stars: 85 }, { id: 'crown', stars: 115 }, { id: 'wizard', stars: 150 }, { id: 'star', days: 7 }
+    { id: 'scarf', stars: 10 }, { id: 'cap', stars: 25 }, { id: 'bow', stars: 40 }, { id: 'flowers', stars: 50 }, { id: 'glasses', stars: 60 },
+    { id: 'headphones', stars: 75 }, { id: 'beanie', stars: 85 }, { id: 'pirate', stars: 100 }, { id: 'crown', stars: 115 }, { id: 'cape', stars: 130 },
+    { id: 'wizard', stars: 150 }, { id: 'astronaut', stars: 180 }, { id: 'santa', days: 3 }, { id: 'star', days: 7 }
   ];
 
   function find(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i]; return null; }

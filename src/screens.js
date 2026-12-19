@@ -175,8 +175,9 @@
     ], { duration: 520, easing: 'ease-out' });
   }
 
-  function renderOutfits() {
-    var O = FW.Outfits, st = O.stats(), cur = O.current(), grid = $('outfitGrid');
+  function fadeTop() { var s = $('outfitScroll'); s.style.setProperty('--fadeTop', Math.min(26, s.scrollTop) + 'px'); } // мягкое затухание сверху, когда список прокручен
+  function renderOutfits(keepScroll) {
+    var O = FW.Outfits, st = O.stats(), cur = O.current(), grid = $('outfitGrid'), sc = $('outfitScroll'), keepTop = sc.scrollTop;
     grid.innerHTML = '';
     $('outfitStars').textContent = t('outfits.stars', { n: st.stars });
     var ids = [null].concat(O.ids);
@@ -188,23 +189,34 @@
       var cv = document.createElement('canvas'), nm = document.createElement('span'), sub = document.createElement('span');
       nm.className = 'oc-name'; nm.textContent = outfitName(id);
       sub.className = 'oc-sub';
-      if (locked) sub.textContent = need.kind === 'stars' ? t('outfits.needStars', { n: need.n }) : t('outfits.needDays', { n: need.n });
+      var needTxt = '';
+      if (locked) {
+        if (need.kind === 'stars') { needTxt = t('outfits.needStarsAria', { n: need.n }); sub.textContent = t('outfits.needStars', { n: need.n }) + ' '; var si = document.createElement('span'); si.className = 'oc-star'; si.innerHTML = UI.iconSvg('star', 12); sub.appendChild(si); }
+        else { sub.textContent = t('outfits.needDays', { n: need.n }); needTxt = sub.textContent; }
+      }
       var tx = document.createElement('span'); tx.className = 'oc-text'; tx.appendChild(nm); tx.appendChild(sub);
       b.appendChild(cv); b.appendChild(tx);
       if (id === cur) { var ck = document.createElement('span'); ck.className = 'oc-check'; ck.innerHTML = UI.iconSvg('check', 16); b.appendChild(ck); }
       if (locked) { var lk = document.createElement('span'); lk.className = 'oc-lock'; lk.innerHTML = UI.iconSvg('lock', 16); b.appendChild(lk); }
       b.setAttribute('aria-pressed', id === cur ? 'true' : 'false');
-      b.setAttribute('aria-label', outfitName(id) + (locked ? ', ' + sub.textContent : ''));
+      b.setAttribute('aria-label', outfitName(id) + (locked ? ', ' + needTxt : ''));
       if (locked) b.setAttribute('aria-disabled', 'true');
       b.onclick = function () {
         if (locked) return;
         O.select(id);
-        renderOutfits(); cheer();
+        renderOutfits(true); cheer();
       };
       grid.appendChild(b);
       drawOutfitCard(cv, id, locked);
     });
     drawStage();
+    if (keepScroll) sc.scrollTop = keepTop;
+    else { // при открытии надетая карточка в зоне видимости
+      var on = grid.querySelector('.outfit-card.on');
+      sc.scrollTop = 0;
+      if (on) { var r = on.getBoundingClientRect(), sr = sc.getBoundingClientRect(); if (r.bottom > sr.bottom - 24) sc.scrollTop = Math.max(0, r.top - sr.top - (sr.height - r.height) / 2); }
+    }
+    fadeTop();
   }
 
   // ====================== Редактор ======================
@@ -448,10 +460,11 @@
 
   function init(handlers) {
     UI = FW.UI; h = handlers || {};
-    UI.registerScreen('Outfits', { parent: 'Menu', show: renderOutfits });
+    UI.registerScreen('Outfits', { parent: 'Menu', show: function () { renderOutfits(false); }, layout: function () { renderOutfits(true); } });
     UI.registerScreen('Editor', { parent: 'Menu', show: showEditor, layout: function () { if (model) renderEditor(); }, world: function () { return model ? model.world : 0; } });
     UI.registerScreen('Friend', { parent: 'Menu', show: showFriend, layout: showFriend, world: function () { return friend ? (friend.def.world || 0) : 0; } });
     var back = function () { UI.back(); };
+    var osc = $('outfitScroll'); osc.addEventListener('scroll', fadeTop, { passive: true });
     $('btnOutfitsBack').onclick = back; $('btnEditorBack').onclick = back; $('btnFriendBack').onclick = back;
     var cv = $('edCanvas');
     cv.addEventListener('pointerdown', onPointerDown);

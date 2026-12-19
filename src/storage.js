@@ -8,7 +8,7 @@
 
   function defaultSettings() { return { music: 0.7, sfx: 0.8, vibration: true, language: null, tutorialSeen: {} }; }
   var TUT_KEYS = ['t1', 't2', 't8', 't10', 't21', 't31', 't41', 't51'];
-  var OUTFIT_IDS = ['scarf', 'cap', 'bow', 'glasses', 'beanie', 'crown', 'wizard', 'star'];
+  var OUTFIT_IDS = ['scarf', 'cap', 'bow', 'flowers', 'glasses', 'headphones', 'beanie', 'pirate', 'crown', 'cape', 'wizard', 'astronaut', 'santa', 'star'];
   var MAX_CUSTOM = 20;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   function cleanInt(v, max) { v = Math.floor(Number(v)); return isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; }

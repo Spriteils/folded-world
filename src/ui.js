@@ -319,7 +319,9 @@
     else if (m === 'friend') { label = t('win.menu'); icon = 'menu'; }
     else if (d.last) { label = t('win.menu'); icon = 'menu'; lines.push(d.allDone ? t('win.allDone') : t('win.last')); }
     else label = t('win.next');
-    (d.outfits || []).forEach(function (name) { lines.push(t('win.newOutfit', { name: name })); });
+    var nn = d.outfits || []; // несколько новых нарядов сразу - одна строка, не больше трёх имён
+    if (nn.length === 1) lines.push(t('win.newOutfit', { name: nn[0] }));
+    else if (nn.length > 1) lines.push(t('win.newOutfits', { names: nn.slice(0, 3).join(', ') + (nn.length > 3 ? ' +' + (nn.length - 3) : '') }));
     el.btnNextLbl.textContent = label;
     el.btnNextIco.innerHTML = iconSvg(icon);
     el.btnShare.classList.toggle('hidden', m === 'daily');
@@ -377,6 +379,7 @@
     screen = name || null;
     document.body.classList.toggle('screen-open', !!screen);
     disarmReset();
+    if (FW.Scenery && FW.Scenery.setGarland) FW.Scenery.setGarland(name !== 'Outfits');
     applyTheme(name ? screenWorld(name) : gameWorld());
     if (name !== 'Menu') stopRoadHero();
     if (name === 'Menu') { renderPlaySub(); renderDaily(); layoutMenu(); playAssemble(); }
