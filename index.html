@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Folded World</title>
+<meta name="claude:search" content="Folded World — головоломка, в которой игрок складывает бумажную карту по линиям сгиба, чтобы соединить дорожки и провести героя от старта к звезде. 20 уровней в четырёх мирах: зелёный остров, пустыня, ледяной остров и волшебный лес. Мягкая бумажная графика, свайпы, отмена хода, подсказки и звёзды за прохождение.">
+<link rel="artifact-thumbnail" href="assets/icons/icon-512.png">
+<link rel="stylesheet" href="styles/main.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8cc78a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="btnBack" class="icon-btn" type="button" data-i18n-aria="aria.backLevels">&#8249;</button>
+    <div id="titles">
+      <div id="worldName"></div>
+      <div id="levelName"></div>
+    </div>
+    <div id="stars" data-i18n-aria="aria.stars">
+      <span class="star on">&#9733;</span><span class="star on">&#9733;</span><span class="star on">&#9733;</span>
+    </div>
+    <button id="btnPause" class="icon-btn" type="button" data-i18n-aria="aria.pause">&#10074;&#10074;</button>
+  </header>
+  <div id="tipRow"><div id="tip" class="hidden"></div></div>
+  <main id="boardWrap">
+    <canvas id="board"></canvas>
+    <div id="toast"></div>
+    <div id="tutLayer" class="hidden">
+      <svg id="tutHand" class="hidden" viewBox="0 0 48 64" width="44" height="58" aria-hidden="true">
+        <rect x="9" y="26" width="30" height="34" rx="13" fill="#ffe3bf" stroke="#b9783a" stroke-width="2.5"/>
+        <rect x="18" y="2" width="13" height="38" rx="6.5" fill="#ffe3bf" stroke="#b9783a" stroke-width="2.5"/>
+        <path d="M16 38v8M24 40v8M32 38v8" stroke="#d9a064" stroke-width="2" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div id="tutCard"><span id="tutText"></span><button id="tutSkip" type="button"></button></div>
+    </div>
+
+  </main>
+  <footer id="bottombar">
+    <div id="counter"></div>
+    <div id="actions">
+      <button id="btnUndo" class="action-btn" type="button" data-i18n="hud.undo"></button>
+      <button id="btnRestart" class="action-btn" type="button" data-i18n="hud.restart"></button>
+      <button id="btnHint" class="action-btn" type="button" data-i18n="hud.hint"></button>
+    </div>
+  </footer>
+</div>
+
+<div id="overlay" class="hidden">
+  <div id="panelPause" class="panel hidden">
+    <h2 data-i18n="pause.title"></h2>
+    <button id="btnResume" class="big-btn primary" type="button" data-i18n="pause.resume"></button>
+    <button id="btnPauseRestart" class="big-btn" type="button" data-i18n="pause.restart"></button>
+    <button id="btnPauseMenu" class="big-btn" type="button" data-i18n="pause.menu"></button>
+  </div>
+  <div id="panelWin" class="panel hidden">
+    <h2 data-i18n="win.title"></h2>
+    <div id="winStars"><span class="star">&#9733;</span><span class="star">&#9733;</span><span class="star">&#9733;</span></div>
+    <p id="winText"></p>
+    <p id="winMsg" class="hidden"></p>
+    <button id="btnNext" class="big-btn primary" type="button" data-i18n="win.next"></button>
+    <button id="btnRetry" class="big-btn" type="button" data-i18n="win.retry"></button>
+    <button id="btnWinMenu" class="big-btn" type="button" data-i18n="win.menu"></button>
+  </div>
+</div>
+
+<section id="screenMenu" class="screen hidden">
+  <div class="screen-body center">
+    <div class="logo" aria-label="Folded World"><span class="logo-a">Folded</span><span class="logo-b">World</span></div>
+    <p class="subtitle" data-i18n="app.subtitle"></p>
+    <button id="btnPlay" class="big-btn primary" type="button" data-i18n="menu.play"></button>
+    <button id="btnWorlds" class="big-btn" type="button" data-i18n="menu.worlds"></button>
+    <button id="btnSettings" class="big-btn" type="button" data-i18n="menu.settings"></button>
+  </div>
+</section>
+
+<section id="screenWorlds" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnWorldsBack" class="icon-btn" type="button" data-i18n-aria="aria.back">&#8249;</button>
+    <h2 data-i18n="worlds.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body"><div id="worldList"></div></div>
+</section>
+
+<section id="screenLevels" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnLevelsBack" class="icon-btn" type="button" data-i18n-aria="aria.back">&#8249;</button>
+    <h2 data-i18n="levels.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body">
+    <div id="worldSwitch">
+      <button id="btnWorldPrev" class="icon-btn" type="button" data-i18n-aria="aria.prevWorld">&#9664;</button>
+      <div id="worldSwitchName"></div>
+      <button id="btnWorldNext" class="icon-btn" type="button" data-i18n-aria="aria.nextWorld">&#9654;</button>
+    </div>
+    <div id="levelGrid"></div>
+    <p id="levelsNote" class="note hidden"></p>
+  </div>
+</section>
+
+<section id="screenSettings" class="screen hidden">
+  <div class="screen-head">
+    <button id="btnSettingsBack" class="icon-btn" type="button" data-i18n-aria="aria.back">&#8249;</button>
+    <h2 data-i18n="settings.title"></h2><span class="head-spacer"></span>
+  </div>
+  <div class="screen-body">
+    <div class="setting-row"><label for="rngMusic" data-i18n="settings.music"></label><input id="rngMusic" type="range" min="0" max="100" step="1"></div>
+    <div class="setting-row"><label for="rngSfx" data-i18n="settings.sfx"></label><input id="rngSfx" type="range" min="0" max="100" step="1"></div>
+    <div class="setting-row"><label for="btnVibration" data-i18n="settings.vibration"></label><button id="btnVibration" class="toggle" type="button" role="switch" aria-checked="true"></button></div>
+    <div class="setting-row"><label for="btnLang" data-i18n="settings.language"></label><button id="btnLang" class="toggle on" type="button"></button></div>
+    <button id="btnTutorial" class="big-btn" type="button" data-i18n="settings.tutorial"></button>
+    <button id="btnResetProgress" class="big-btn danger" type="button" data-i18n="settings.reset"></button>
+  </div>
+</section>
+
+<script charset="utf-8" src="src/board.js"></script>
+<script charset="utf-8" src="src/folding.js"></script>
+<script charset="utf-8" src="src/pathfinding.js"></script>
+<script charset="utf-8" src="src/game.js"></script>
+<script charset="utf-8" src="src/levels.js"></script>
+<script charset="utf-8" src="src/storage.js"></script>
+<script charset="utf-8" src="src/i18n.js"></script>
+<script charset="utf-8" src="src/levelManager.js"></script>
+<script charset="utf-8" src="src/themes.js"></script>
+<script charset="utf-8" src="src/audio.js"></script>
+<script charset="utf-8" src="src/animations.js"></script>
+<script charset="utf-8" src="src/renderer.js"></script>
+<script charset="utf-8" src="src/ui.js"></script>
+<script charset="utf-8" src="src/tutorial.js"></script>
+<script charset="utf-8" src="src/main.js"></script>
+<script charset="utf-8" src="src/pwa.js"></script>
+</body>
+</html>
