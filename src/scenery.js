@@ -33,7 +33,7 @@
   }
 
   // вид пейзажа и оттенки силуэтов по мирам: tint - цвет силуэта, lite - освещённая грань, dark - тень
-  var KINDS = ['hills', 'dunes', 'peaks', 'mushrooms', 'clouds', 'moon', 'castle', 'city'];
+  var KINDS = ['hills', 'dunes', 'peaks', 'mushrooms', 'clouds', 'moon', 'castle', 'city', 'reef', 'volcano', 'sakura', 'candy'];
   var PAL = [
     { tint: '#2f7a4a', lite: '#e4f7bf', dark: '#1f5236' }, // зелёный остров
     { tint: '#b96a2e', lite: '#fff0c4', dark: '#8a4a1c' }, // пустыня
@@ -42,7 +42,11 @@
     { tint: '#ffffff', lite: '#ffffff', dark: '#b05a86' }, // облачный край
     { tint: '#7f9cc0', lite: '#cfe8f4', dark: '#0f1830' }, // лунная долина
     { tint: '#7a4a5e', lite: '#ffe2b8', dark: '#43243a' }, // старый замок
-    { tint: '#0b0d2c', lite: '#ffd98a', dark: '#05061a' }  // город фонарей
+    { tint: '#0b0d2c', lite: '#ffd98a', dark: '#05061a' }, // город фонарей
+    { tint: '#1a6fa0', lite: '#bff6ee', dark: '#0a3a66' }, // подводный риф
+    { tint: '#2a1420', lite: '#ff9a4a', dark: '#12060c' }, // вулкан
+    { tint: '#c46a9a', lite: '#fff0f6', dark: '#7a3a6a' }, // сад сакуры
+    { tint: '#d470b4', lite: '#ffffff', dark: '#8a4a9a' }  // карамельная страна
   ];
   var TARGET = [0.085, 0.115, 0.145]; // контраст планов к фону (доля от 255)
 
@@ -262,6 +266,18 @@
       ctx.beginPath(); cloudPath(ctx, -k * 0.6, 0, k * 1.2); ctx.fill();
     } else if (s === 'castle') { towerSil(ctx, 0, k * 0.1, k * 0.8, far ? mix(top, '#7a4a5e', 0.4) : '#8f7f6a', '#ffe2b8', '#43243a');
     } else if (s === 'city') { ctx.fillStyle = dc[0]; ctx.fillRect(-k * 0.05, -k * 0.7, k * 0.1, k * 0.7); ctx.fillStyle = '#ff7a3c'; ctx.beginPath(); ctx.ellipse(0, -k * 0.8, k * 0.2, k * 0.26, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.ellipse(-k * 0.05, -k * 0.84, k * 0.08, k * 0.14, 0, 0, 6.2832); ctx.fill();
+    } else if (s === 'reef') { // веточка коралла
+      ctx.strokeStyle = dc[0]; ctx.lineWidth = k * 0.16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -k * 0.6); ctx.moveTo(0, -k * 0.3); ctx.lineTo(-k * 0.28, -k * 0.65); ctx.moveTo(0, -k * 0.4); ctx.lineTo(k * 0.28, -k * 0.8); ctx.stroke();
+    } else if (s === 'volcano') { // маленький вулкан с огоньком
+      ctx.fillStyle = '#4a3a46'; ctx.beginPath(); ctx.moveTo(-k * 0.5, 0); ctx.lineTo(-k * 0.14, -k * 0.7); ctx.lineTo(k * 0.14, -k * 0.7); ctx.lineTo(k * 0.5, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.ellipse(0, -k * 0.7, k * 0.16, k * 0.06, 0, 0, 6.2832); ctx.fill();
+    } else if (s === 'sakura') { // деревце сакуры
+      ctx.fillStyle = '#7a4b3a'; ctx.fillRect(-k * 0.05, -k * 0.5, k * 0.1, k * 0.55);
+      ctx.fillStyle = far ? mix(top, '#ffc6da', 0.6) : '#ff9fc0'; ctx.beginPath(); ctx.arc(-k * 0.2, -k * 0.6, k * 0.28, 0, 6.2832); ctx.arc(k * 0.2, -k * 0.6, k * 0.26, 0, 6.2832); ctx.arc(0, -k * 0.85, k * 0.3, 0, 6.2832); ctx.fill();
+    } else if (s === 'candy') { // леденец
+      ctx.strokeStyle = '#fff6e8'; ctx.lineWidth = k * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -k * 0.6); ctx.stroke();
+      ctx.fillStyle = '#ff5d8f'; ctx.beginPath(); ctx.arc(0, -k * 0.8, k * 0.34, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = k * 0.1; ctx.beginPath(); ctx.arc(0, -k * 0.8, k * 0.18, 0.4, 5.4); ctx.stroke();
     } else { crater(ctx, 0, -k * 0.1, k * 0.45, '#5a6372', '#cfe8f4', '#0f1830'); star4(ctx, k * 0.5, -k * 0.9, k * 0.18, '#fff6c4'); }
     ctx.restore();
   }
@@ -329,6 +345,18 @@
       for (i = 0; i < 5; i++) star4(ctx, rnd() * w, rnd() * h * 0.45, 3 + rnd() * 3, 'rgba(255,246,196,0.8)');
     }
 
+    if (kind === 'reef') { // косые лучи света сквозь воду
+      for (i = 0; i < 5; i++) {
+        var rx0 = w * (0.1 + i * 0.22 + rnd() * 0.05), rw = w * 0.06;
+        var rgd = ctx.createLinearGradient(0, 0, 0, h * 0.7); rgd.addColorStop(0, 'rgba(220,255,250,0.22)'); rgd.addColorStop(1, 'rgba(220,255,250,0)');
+        ctx.fillStyle = rgd; ctx.beginPath(); ctx.moveTo(rx0, 0); ctx.lineTo(rx0 + rw, 0); ctx.lineTo(rx0 + rw * 2.2 - w * 0.12, h * 0.7); ctx.lineTo(rx0 - w * 0.12, h * 0.7); ctx.closePath(); ctx.fill();
+      }
+    }
+    if (kind === 'sakura' || kind === 'candy') { // бледное солнце
+      var sg2 = ctx.createRadialGradient(w * 0.72, h * 0.2, 0, w * 0.72, h * 0.2, h * 0.16);
+      sg2.addColorStop(0, 'rgba(255,255,250,0.9)'); sg2.addColorStop(0.5, 'rgba(255,250,240,0.35)'); sg2.addColorStop(1, 'rgba(255,250,240,0)');
+      ctx.fillStyle = sg2; ctx.beginPath(); ctx.arc(w * 0.72, h * 0.2, h * 0.16, 0, 6.2832); ctx.fill();
+    }
     var cols = layerColors(world), base = [h * 0.6, h * 0.72, h * 0.84];
     var amp = [h * 0.14, h * 0.13, h * 0.12], unit = Math.max(w, h * 0.55);
     for (i = 0; i < 3; i++) {
@@ -364,6 +392,43 @@
       } else if (kind === 'clouds') {
         var cr = h * (0.05 + i * 0.012);
         cloudSea(ctx, w, base[i] + cr * 0.4, cr * 0.7, cr * 1.5, h, col, p.lite, rnd);
+      } else if (kind === 'reef') { // скалистое дно с водорослями
+        pts = ridgePts(w, base[i] + amp[i] * 0.3, amp[i] * 0.6, step * 1.2, rnd, false);
+        facetRidge(ctx, pts, h, col, p.lite, p.dark, 0.9);
+        ctx.strokeStyle = mix(col, p.lite, 0.14); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, h * (0.008 + i * 0.002));
+        for (j = 0; j < 5 + i; j++) {
+          var kx = (j + 0.3 + rnd() * 0.4) * w / (5 + i), ky = base[i] + amp[i] * 0.45, kh = h * (0.1 + rnd() * 0.08), sw = (rnd() - 0.5) * h * 0.04;
+          ctx.beginPath(); ctx.moveTo(kx, ky); ctx.bezierCurveTo(kx + sw, ky - kh * 0.35, kx - sw, ky - kh * 0.7, kx + sw * 0.5, ky - kh); ctx.stroke();
+        }
+      } else if (kind === 'volcano') { // зубчатые хребты, главный вулкан на первом плане
+        pts = ridgePts(w, base[i], amp[i] * 1.2, step, rnd, true);
+        facetRidge(ctx, pts, h, col, p.lite, p.dark, 1.4);
+        if (i === 0) {
+          var vx0 = w * 0.3, vb = base[0] + amp[0] * 0.4, vh = h * 0.2, vw = h * 0.3;
+          ctx.fillStyle = mix(col, p.dark, 0.25); ctx.beginPath(); ctx.moveTo(vx0 - vw, vb + 6); ctx.lineTo(vx0 - vw * 0.16, vb - vh); ctx.lineTo(vx0 + vw * 0.16, vb - vh); ctx.lineTo(vx0 + vw, vb + 6); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = mix(col, p.lite, 0.1); ctx.beginPath(); ctx.moveTo(vx0 - vw, vb + 6); ctx.lineTo(vx0 - vw * 0.16, vb - vh); ctx.lineTo(vx0, vb - vh); ctx.lineTo(vx0 - vw * 0.3, vb + 6); ctx.closePath(); ctx.fill();
+          var vg = ctx.createRadialGradient(vx0, vb - vh, 0, vx0, vb - vh, h * 0.16); vg.addColorStop(0, 'rgba(255,170,70,0.85)'); vg.addColorStop(1, 'rgba(255,90,30,0)');
+          ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(vx0, vb - vh, h * 0.16, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = Math.max(2, h * 0.006); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(vx0 - vw * 0.05, vb - vh + 2); ctx.quadraticCurveTo(vx0 - vw * 0.2, vb - vh * 0.5, vx0 - vw * 0.12, vb - vh * 0.1); ctx.moveTo(vx0 + vw * 0.05, vb - vh + 2); ctx.quadraticCurveTo(vx0 + vw * 0.14, vb - vh * 0.6, vx0 + vw * 0.28, vb - vh * 0.25); ctx.stroke();
+        }
+      } else if (kind === 'sakura') { // мягкие холмы с цветущими деревьями
+        pts = ridgePts(w, base[i], amp[i] * 0.7, step * 1.3, rnd, false);
+        facetRidge(ctx, pts, h, col, p.lite, p.dark, 0.8);
+        for (j = 0; j < 3 + i; j++) {
+          var tx = (j + 0.2 + rnd() * 0.6) * w / (3 + i), ty = base[i] + amp[i] * 0.3, tr = h * (0.035 + (2 - i) * 0.012);
+          ctx.strokeStyle = mix(col, p.dark, 0.5); ctx.lineWidth = tr * 0.35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty + tr); ctx.lineTo(tx, ty - tr * 0.4); ctx.stroke();
+          ctx.fillStyle = mix(col, p.lite, 0.12); ctx.beginPath(); ctx.arc(tx - tr * 0.6, ty - tr * 0.5, tr * 0.8, 0, 6.2832); ctx.arc(tx + tr * 0.6, ty - tr * 0.5, tr * 0.8, 0, 6.2832); ctx.arc(tx, ty - tr * 1.1, tr * 0.95, 0, 6.2832); ctx.fill();
+        }
+      } else if (kind === 'candy') { // сладкие холмы с леденцами
+        pts = ridgePts(w, base[i], amp[i] * 0.8, step * 1.5, rnd, false);
+        facetRidge(ctx, pts, h, col, p.lite, p.dark, 0.7);
+        for (j = 0; j < 3 + i; j++) {
+          var lx = (j + 0.25 + rnd() * 0.5) * w / (3 + i), ly = base[i] + amp[i] * 0.2, lr = h * (0.03 + (2 - i) * 0.01);
+          ctx.strokeStyle = mix(col, '#ffffff', 0.5); ctx.lineWidth = lr * 0.18; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx, ly + lr); ctx.lineTo(lx, ly - lr * 1.2); ctx.stroke();
+          ctx.fillStyle = mix(col, p.lite, 0.18); ctx.beginPath(); ctx.arc(lx, ly - lr * 1.8, lr, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle = mix(col, '#ffffff', 0.45); ctx.lineWidth = lr * 0.22; ctx.beginPath(); ctx.arc(lx, ly - lr * 1.8, lr * 0.55, 0.4, 5.4); ctx.stroke();
+        }
       } else {
         pts = ridgePts(w, base[i], amp[i] * 0.7, step * 1.3, rnd, false);
         facetRidge(ctx, pts, h, col, p.lite, p.dark, 0.9);
@@ -372,6 +437,21 @@
       }
     }
 
+    if (kind === 'reef') { // пузырьки
+      for (i = 0; i < 18; i++) { var bx = rnd() * w, by = rnd() * h * 0.85, br = 2 + rnd() * 5; ctx.strokeStyle = 'rgba(220,250,255,' + (0.25 + rnd() * 0.3) + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.stroke(); }
+    }
+    if (kind === 'volcano') { // искры над кратером и дымка
+      for (i = 0; i < 30; i++) { var ex = rnd() * w, ey = rnd() * h * 0.7, er = 0.8 + rnd() * 1.6; ctx.fillStyle = 'rgba(255,' + Math.round(150 + rnd() * 80) + ',70,' + (0.35 + rnd() * 0.5) + ')'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.fill(); }
+      var sm = ctx.createLinearGradient(0, h * 0.3, 0, h); sm.addColorStop(0, 'rgba(255,120,60,0)'); sm.addColorStop(1, 'rgba(255,90,40,0.14)'); ctx.fillStyle = sm; ctx.fillRect(0, h * 0.3, w, h * 0.7);
+    }
+    if (kind === 'sakura') { // летящие лепестки
+      for (i = 0; i < 26; i++) { ctx.fillStyle = 'rgba(255,' + Math.round(180 + rnd() * 50) + ',210,' + (0.5 + rnd() * 0.4) + ')'; ctx.beginPath(); ctx.ellipse(rnd() * w, rnd() * h * 0.9, 3 + rnd() * 3, 1.6 + rnd() * 1.4, rnd() * 3, 0, 6.2832); ctx.fill(); }
+    }
+    if (kind === 'candy') { // сахарная пудра и конфетти
+      var cc = ['#ff5d8f', '#4fc3f7', '#ffd23f', '#7bd88f', '#ffffff'];
+      for (i = 0; i < 26; i++) { ctx.strokeStyle = cc[i % 5]; ctx.globalAlpha = 0.45 + rnd() * 0.35; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; var qx2 = rnd() * w, qy2 = rnd() * h * 0.8, qa = rnd() * 3; ctx.beginPath(); ctx.moveTo(qx2, qy2); ctx.lineTo(qx2 + Math.cos(qa) * 6, qy2 + Math.sin(qa) * 6); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
     if (kind === 'city' && garland) lanternString(ctx, w, h * 0.1, h * 0.05, 9, p.lite, rnd);
     if (kind === 'city') { // канал внизу: глубокая синяя вода и мягкие короткие горизонтальные блики
       var cy0 = h * 0.88, cg = ctx.createLinearGradient(0, cy0 - h * 0.04, 0, h);

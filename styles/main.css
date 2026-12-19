@@ -90,7 +90,7 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 
 #toast {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(10px);
-  max-width: 90%; padding: 9px 16px; border-radius: 18px;
+  width: max-content; max-width: 90%; padding: 9px 16px; border-radius: 18px;
   background: rgba(50, 35, 15, 0.9); color: #fff7e0; font-size: 14px; text-align: center;
   opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
 }
@@ -217,7 +217,7 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .world-card.world-2 { border-color: #7aa6c8; } .world-card.world-3 { border-color: #8d78cc; }
 .world-card.world-4 { border-color: #e59aa8; } .world-card.world-5 { border-color: #3fb3ab; }
 .world-card:disabled { opacity: 1; }
-.world-card.locked { filter: grayscale(0.65) brightness(0.96); }
+.world-card.locked { filter: grayscale(0.45) brightness(0.98); }
 .wc-text { flex: 1 1 58%; min-width: 0; padding: 8px 4px 8px 16px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .wc-name { font-size: 19px; font-weight: bold; line-height: 1.1; }
 .wc-prog { display: flex; flex-direction: column; gap: 5px; }
@@ -383,7 +383,7 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .setting-row { min-height: 66px; }
 .lv-hero { width: 48px; height: 48px; margin: 0 0 -16px -24px; }
 .world-card.locked { box-shadow: none; }
-.world-card.locked .wc-scene { opacity: 0.47; }
+.world-card.locked .wc-scene { opacity: 0.65; }
 .world-card.locked .wc-note .svgi { width: 20px; height: 20px; flex-basis: 20px; }
 
 /* ---------- версия 7: меню-сетка, уровень дня, наряды, редактор, окна по режимам ---------- */

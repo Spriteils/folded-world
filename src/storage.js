@@ -2,12 +2,13 @@
 // FW.Storage - экземпляр по умолчанию; FW.Storage.create(backend, opts) - отдельный экземпляр (для тестов).
 (function (FW) {
   'use strict';
-  var KEY = 'foldedworld.save';
+  // для тестов во фрейме: ?savekey=имя даёт отдельную запись, чужие вкладки её не трогают
+  var KEY = (function () { try { var m = /[?&]savekey=([A-Za-z0-9._-]{1,40})/.exec(window.location.search); return m ? 'foldedworld.test.' + m[1] : 'foldedworld.save'; } catch (e) { return 'foldedworld.save'; } })();
   var LEGACY_KEY = 'foldedworld.stars.v1';
   var VERSION = 1;
 
   function defaultSettings() { return { music: 0.7, sfx: 0.8, vibration: true, language: null, tutorialSeen: {} }; }
-  var TUT_KEYS = ['t1', 't2', 't8', 't10', 't21', 't31', 't41', 't51'];
+  var TUT_KEYS = ['passBy', 't1', 't2', 't8', 't10', 't21', 't31', 't41', 't51'];
   var OUTFIT_IDS = ['scarf', 'cap', 'bow', 'flowers', 'glasses', 'headphones', 'beanie', 'pirate', 'crown', 'cape', 'wizard', 'astronaut', 'santa', 'star'];
   var MAX_CUSTOM = 20;
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

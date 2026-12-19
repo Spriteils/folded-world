@@ -1,7 +1,7 @@
 // levelManager.js - доступ к уровням, мирам и прогрессу (через FW.Storage). Без DOM.
 (function (FW) {
   'use strict';
-  var WORLDS = [{}, {}, {}, {}, {}, {}, {}, {}]; // 8 миров; названия - в i18n (world.N)
+  var WORLDS = [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]; // 12 миров; названия - в i18n (world.N)
 
   function worldOf(i) { return FW.Levels[i].world || 0; }
   function idOf(i) { return FW.Levels[i].id; }

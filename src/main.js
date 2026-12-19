@@ -16,6 +16,8 @@
   var mode = 'normal', meta = {}, oneDoneToast = false; // режим: normal | daily | custom | friend
   var hintCache = null, undoGlow = false;
   var previewMove = null, confetti = null; // превью складываемой половины; частицы победы
+  var deadToast = false;
+  var blocked = null, lastStatus = null, reachCache = null; // blocked: { cells, t } вспышка мешающих клеток; reachCache: { board, val }
   var pinWobble = null; // { move, p }: короткое покачивание булавок блокирующей половины
   var xfade = null; // кроссфейд: снимок прежней доски {img, p}
   var settleAnim = null; // { pos0, cs0, p }: после сгиба доска плавно едет в центр и масштабируется под область
@@ -46,7 +48,7 @@
     var v = {
       cssW: cssW, cssH: cssH, dpr: dpr, cs: fit, time: now / 1000, state: state,
       world: levelDef ? (levelDef.world || 0) : 0, levelId: levelDef ? levelDef.id : 1,
-      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, pinWobble: pinWobble, hint: null, route: route, walk: walk, route2: route2, walk2: walk2, outfit: FW.Outfits ? FW.Outfits.current() : null, foldAnim: foldAnim
+      selected: selected, hoverMove: hoverMove, previewMove: previewMove, confetti: confetti, pinWobble: pinWobble, blocked: blocked, reach: getReach(), dead: derived().dead, missing: derived().missing, hint: null, route: route, walk: walk, route2: route2, walk2: walk2, outfit: FW.Outfits ? FW.Outfits.current() : null, foldAnim: foldAnim
     };
     if (foldAnim) {
       v.cs = foldAnim.cs; // на время сгиба масштаб фиксирован
@@ -81,6 +83,8 @@
     UI.setCounter(state.folds, levelDef.target);
     UI.setStars(stars());
     UI.setUndoDim(state.history.length === 0);
+    var deadNow = derived().dead && state.history.length > 0; // тупик: Отмена светится, пока он не снят
+    if (deadNow) setUndoGlow(true); else if (undoGlow) setUndoGlow(false);
     var mech = /^tip\.(pin|portal|key|two)$/.test(levelDef.tip || ''); // подсказки механик живут и после первого сгиба
     UI.showTip((state.folds === 0 || (mech && state.folds <= 1)) && levelDef.tip && !FW.Tutorial.active() ? FW.I18n.t(levelDef.tip) : null);
   }
@@ -94,25 +98,33 @@
     else UI.setLevel(LM.worldName(levelIndex), levelIndex + 1);
   }
   // запись победы: звёзды, уровень дня, новые наряды. Ровно один раз за попытку; окно потом лишь показывает pendingWin
-  function commitWin() {
-    if (winCommitted || !state || !G.isSolved(state)) return pendingWin;
+  function commitWin(st0) {
+    var st = st0 || state;
+    if (winCommitted || !st || !G.isSolved(st)) return pendingWin;
     winCommitted = true;
-    var stars = G.stars(state.folds, levelDef.target), d = { mode: mode, stars: stars, folds: state.folds, target: levelDef.target, outfits: [] };
+    var stars = G.stars(st.folds, levelDef.target), d = { mode: mode, stars: stars, folds: st.folds, target: levelDef.target, outfits: [] };
     var O = FW.Outfits, before = O.stats();
     if (mode === 'normal') {
       LM.saveStars(levelIndex, stars);
       d.last = LM.isLast(levelIndex); d.allDone = LM.allDone();
     } else if (mode === 'daily') {
-      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, state.folds);
+      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, st.folds);
       FW.Storage.setDaily(saved);
       d.streak = FW.Daily.view(saved, meta.date).streak;
     }
-    d.two = !!route2;
+    try { var pw = FW.Pathfinding.findRoutes(st.board); d.two = !!(pw && pw.b); } catch (e) { d.two = false; }
     d.outfits = O.newly(before, O.stats()).map(function (id) { return FW.I18n.t('outfit.' + id); });
     pendingWin = d; lastWinInfo = d;
     return d;
   }
 
+  // страховка: вкладку закрыли или свернули посреди анимации - дозаписать решённое (повторно не пишется)
+  function flushWin() {
+    try {
+      var st = (foldTarget && G.isSolved(foldTarget)) ? foldTarget : state;
+      if (st && G.isSolved(st)) commitWin(st);
+    } catch (e) { /* ignore */ }
+  }
   // уход с поля в любой момент (назад, меню, другой уровень, ссылка): записать решённое, погасить анимации и окна
   function abandonField() {
     if (state && foldTarget && G.isSolved(foldTarget)) { state = foldTarget; } // сгиб, завершающий уровень, ещё анимировался
@@ -126,7 +138,7 @@
   }
 
   function resetTransient() {
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null; pendingWin = null; winCommitted = false; foldTarget = null; setUndoGlow(false);
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; foldAnim = null; settleAnim = null; previewMove = null; confetti = null; pinWobble = null; blocked = null; lastStatus = null; deadToast = false; pendingWin = null; winCommitted = false; foldTarget = null; setUndoGlow(false);
   }
 
   // ---------- уровни ----------
@@ -202,8 +214,17 @@
   function afterFold() {
     updateHud();
     if (!G.isSolved(state)) {
-      var pr = FW.Pathfinding.findRoutes(state.board); // один герой дома, второй ещё нет: один раз за уровень (отмена флаг не сбрасывает)
-      if (!oneDoneToast && pr && pr.b !== undefined && ((pr.a !== null) !== (pr.b !== null))) { oneDoneToast = true; UI.toast(FW.I18n.t("toast.oneDone")); }
+      try { // подсказки вторичны: их ошибка ничего не ломает
+        var st = heroStatus(); // кому и чего не хватает: сообщаем при смене состояния
+        var dead = FW.Folding.listMoves(state).length === 0 && state.history.length > 0;
+        if (dead) { // тупик: складывать некуда
+          UI.toast(FW.I18n.t(st ? 'dead.' + st : 'toast.deadEnd'), 4000); deadToast = true; setUndoGlow(true);
+        } else if (st && st !== lastStatus) {
+          UI.toast(FW.I18n.t('status.' + st));
+        }
+        if (!dead && !st && !passSeen() && roadPassesBy()) { UI.toast(FW.I18n.t('toast.passBy'), 3200); passMark(); }
+        lastStatus = st;
+      } catch (e) { lastStatus = null; }
       return;
     }
     var rr = FW.Pathfinding.findRoutes(state.board);
@@ -213,13 +234,16 @@
     var P = FW.Pathfinding;
     var d1 = Math.max(400, P.routeUnits(route) * 150); // прыжок через портал идёт вдвое дольше (~300 мс)
     var d2 = route2 ? Math.max(400, P.routeUnits(route2) * 150) : 0;
-    var dur = Math.max(d1, d2);
+    // routes.first: этот герой идёт первым, второй стартует после него
+    var oa = 0, ob = 0;
+    if (walk2 && rr.first === 'a') ob = d1; else if (walk2 && rr.first === 'b') oa = d2;
+    var dur = Math.max(oa + d1, ob + d2);
     A.tween({
       dur: dur, lock: true,
       update: function (p) {
         var ms = p * dur;
-        walk.p = Math.min(1, ms / d1);
-        if (walk2) walk2.p = Math.min(1, ms / d2);
+        walk.p = A.clamp((ms - oa) / d1, 0, 1);
+        if (walk2) walk2.p = A.clamp((ms - ob) / d2, 0, 1);
         var seg = P.locate(route, walk.p), si = seg.i;
         if (si !== walk.si) {
           if (seg.jump) FW.Audio.portal(); else if (walk.si !== undefined) FW.Audio.step();
@@ -359,20 +383,122 @@
     requestRender();
   }
 
+  // производные данные состояния: считаются при смене состояния (кэш по объекту state), не на кадр
+  var derivedCache = null;
+  function derived() {
+    if (!state) return { dead: false, missing: { a: false, b: false } };
+    if (derivedCache && derivedCache.st === state) return derivedCache.val;
+    var dead = false, missing = { a: false, b: false };
+    try {
+      dead = !G.isSolved(state) && FW.Folding.listMoves(state).length === 0;
+      var pr = FW.Pathfinding.findRoutes(state.board);
+      if (pr) { missing.a = pr.a === null; missing.b = pr.b !== undefined && pr.b === null; }
+    } catch (e) { /* только подсказки */ }
+    derivedCache = { st: state, val: { dead: dead, missing: missing } };
+    return derivedCache.val;
+  }
+
+  function passSeen() { try { return !!FW.Storage.getSettings().tutorialSeen.passBy; } catch (e) { return true; } }
+  function passMark() { try { var s = FW.Storage.getSettings().tutorialSeen; s.passBy = true; FW.Storage.setSettings({ tutorialSeen: s }); } catch (e) { /* ignore */ } }
+  // «дорога идёт мимо»: у героя без маршрута рядом есть дорога, не соединённая с ним
+  function roadPassesBy(st0) {
+    var st = st0 || state, pr = FW.Pathfinding.findRoutes(st.board), m = { a: !!pr && pr.a === null, b: !!pr && pr.b === null }, b = st.board, B = FW.Board, T = B.TYPES, dirs = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
+    for (var h = 0; h < 2; h++) {
+      if (!(h === 0 ? m.a : m.b)) continue;
+      var ty = h === 0 ? T.START : T.START2;
+      for (var i = 0; i < b.cells.length; i++) {
+        if (b.cells[i].type !== ty) continue;
+        var x = i % b.w, y = (i - x) / b.w;
+        for (var k = 0; k < 4; k++) {
+          var nx = x + dirs[k][0], ny = y + dirs[k][1];
+          if (nx < 0 || ny < 0 || nx >= b.w || ny >= b.h) continue;
+          var n = b.cells[ny * b.w + nx];
+          if (n.type === T.PATH && n.conn !== 0 && !(n.conn & B.opposite(dirs[k][2]))) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // достижимость клеток: считается один раз на доску (смена состояния), не на кадр
+  function getReach() {
+    if (!state || !FW.Pathfinding || !FW.Pathfinding.reach) return null;
+    if (!reachCache || reachCache.board !== state.board) reachCache = { board: state.board, val: FW.Pathfinding.reach(state.board) };
+    return reachCache.val;
+  }
+
+  // слова-причина по результату Folding.explain
+  function whyText(ex) {
+    var t = FW.I18n.t;
+    if (ex.reason === 'size') return t('why.size');
+    if (ex.reason === 'pin') return t('toast.pinned');
+    if (ex.reason === 'cover' && ex.types && ex.types.length === 2) {
+      var a = ex.types[1], b = ex.types[0], tt = FW.I18n.t;
+      var na = 'why.n.' + a, nb = 'why.a.' + b;
+      var known = /^(start|start2|goal|goal2|obstacle|water|door|key|portal|bridge|path)$/;
+      if (known.test(a) && known.test(b)) {
+        var heavy = (a === 'obstacle' || a === 'water' || a === 'door');
+        return tt('why.cover', { a: tt(na), v: tt(heavy ? 'why.over' : 'why.lay'), b: tt(nb) });
+      }
+    }
+    return null;
+  }
+
+  // мигание мешающих клеток: ~700 мс, потом кадры не идут
+  function flashBlocked(cells, move) {
+    var b = { cells: cells, t: 0, move: move || null };
+    blocked = b;
+    A.tween({
+      dur: 700, lock: false,
+      update: function (p) { b.t = p; },
+      done: function () { if (blocked === b) blocked = null; requestRender(); }
+    });
+    requestRender();
+  }
+
+  // запрещённый сгиб: вспышка клеток и причина словами
+  function refuse(move, fallbackKey) {
+    var ex = FW.Folding.explain ? FW.Folding.explain(state, move) : null;
+    if (ex && ex.cells && ex.cells.length) flashBlocked(ex.cells, move);
+    if ((ex && ex.reason === 'pin') || (!ex && FW.Folding.blockedByPin(state, move))) { pinBlocked(move); return; }
+    UI.toast((ex && whyText(ex)) || FW.I18n.t(fallbackKey));
+  }
+
+  // кому и чего не хватает: сообщение только при смене состояния
+  function heroStatus(st0) {
+    var st = st0 || state;
+    var pr = FW.Pathfinding.findRoutes(st.board);
+    if (!pr || pr.b === undefined || (pr.a === null) === (pr.b === null)) return null;
+    var needFox = pr.a === null, B = FW.Board, T = B.TYPES, hasDoor = false;
+    var open = { w: st.board.w, h: st.board.h, cells: [] }; // новая доска с открытой дверью (клетки заморожены - строим новые)
+    for (var i = 0; i < st.board.cells.length; i++) {
+      var oc = st.board.cells[i], isDoor = oc.type === T.DOOR;
+      if (isDoor) hasDoor = true;
+      open.cells.push(B.makeCell(isDoor ? T.PATH : oc.type, oc.conn, oc.pin));
+    }
+    var needKey = false;
+    if (hasDoor) {
+      var po = FW.Pathfinding.findRoutes(open);
+      needKey = !!(po && (needFox ? po.a : po.b));
+    }
+    return (needFox ? 'fox' : 'panda') + (needKey ? 'Key' : 'Road');
+  }
+
   function doFold(move) {
     if (locked()) return false;
     var ns = G.applyMove(state, move);
     if (!ns) {
       FW.Audio.invalid();
-      if (FW.Folding.blockedByPin(state, move)) pinBlocked(move); else UI.toast(FW.I18n.t('toast.noFold'));
+      refuse(move, 'toast.noFold');
       return false;
     }
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; setUndoGlow(false);
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; blocked = null; setUndoGlow(false);
     UI.vibrate(25);
     FW.Tutorial.onFold();
     FW.Audio.fold();
     var prev = state;
     foldTarget = ns;
+    if (G.isSolved(ns)) commitWin(ns); // победа записана сразу, до анимации: закрытие вкладки её не потеряет
     foldAnim = { fromBoard: prev.board, toBoard: ns.board, move: move, p: 0, reverse: false, cs: curCs() };
     A.tween({
       dur: 450, lock: true,
@@ -394,7 +520,8 @@
     if (locked()) return false;
     if (!state.history.length) { FW.Audio.invalid(); UI.toast(FW.I18n.t('toast.nothingUndo')); return false; }
     var prev = G.undo(state), cur = state, mv = moveStack.pop();
-    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; pendingWin = null; winCommitted = false; setUndoGlow(false);
+    selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; blocked = null; lastStatus = null; pendingWin = null; winCommitted = false; setUndoGlow(false);
+    if (deadToast) { deadToast = false; UI.hideToast(); }
     if (!mv) { state = prev; updateHud(); requestRender(); return true; }
     foldAnim = { fromBoard: prev.board, toBoard: cur.board, move: mv, p: 1, reverse: true, cs: curCs() };
     FW.Audio.fold();
@@ -435,7 +562,7 @@
       requestRender();
       return;
     }
-    setUndoGlow(false);
+    setUndoGlow(derived().dead && state.history.length > 0);
     hint = { move: mv, start: performance.now(), until: performance.now() + 2400 + 300 };
     requestRender();
   }
@@ -568,7 +695,7 @@
     if (!r.valid) {
       FW.Audio.invalid();
       selected = { axis: r.line.axis, at: r.line.at };
-      if (r.move && FW.Folding.blockedByPin(state, r.move)) pinBlocked(r.move); else UI.toast(FW.I18n.t('toast.otherSide'));
+      if (r.move) refuse(r.move, 'toast.otherSide'); else UI.toast(FW.I18n.t('toast.otherSide'));
       return;
     }
     doFold(r.move);
@@ -677,7 +804,8 @@
     resize();
     loadLevel(LM.nextPlayable());
     UI.showScreen('Menu');
-    document.addEventListener('visibilitychange', requestRender);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flushWin(); requestRender(); });
+    window.addEventListener('pagehide', flushWin);
     window.addEventListener('hashchange', handleHash);
     handleHash();
     A.onStart = requestRender;
@@ -691,12 +819,21 @@
         levelIndex: levelIndex, level: levelDef.id, target: levelDef.target, folds: state.folds,
         board: FW.Board.serialize(state.board), width: state.board.w, height: state.board.h,
         lines: state.lines.slice(), solved: G.isSolved(state), busy: A.busy(),
-        overlay: UI.currentPanel(), screen: UI.currentScreen(), selected: selected, mode: mode, hasRoute2: !!route2
+        overlay: UI.currentPanel(), screen: UI.currentScreen(), selected: selected, mode: mode, hasRoute2: !!route2,
+        walkP: walk ? walk.p : -1, walkP2: walk2 ? walk2.p : -1,
+        blocked: blocked ? blocked.cells.length : 0, undoGlow: undoGlow, lastStatus: lastStatus, hasReach: !!getReach()
       };
     },
     loadLevel: function (i) { startLevel(i); },
     currentLevel: function () { return levelDef; },
     doMove: function (move) { return doFold(move); },
+    currentState: function () { return state; },
+    heroStatus: function (st) { return heroStatus(st); },
+    passesBy: function (st) { return roadPassesBy(st); },
+    view: function () { return makeView(nowMs); },
+    toastEl: function () { return document.getElementById('toast'); },
+    toastText: function () { var t = document.getElementById('toast'); return t ? t.textContent : ''; },
+    undoButtonGlows: function () { var b = document.getElementById('btnUndo'); return !!b && b.classList.contains('tut-glow'); },
     undo: undo,
     restart: restart,
     selectLine: function (line) { selected = line; requestRender(); },
@@ -714,6 +851,7 @@
     openEditor: function () { UI.showScreen('Editor'); },
     playCode: function (code) { var r = levelFromCode(code); if (!r.ok) return r.reason; startFriend(r.level, code); return 'ok'; },
     handleHash: handleHash,
+    flushWin: flushWin,
     setSpeed: A.setSpeed
   };
 

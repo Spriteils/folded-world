@@ -52,7 +52,7 @@
     // L5 (6x6, target 2). Идея: куски дороги из разных углов собираются сгибами; лишние линии убраны.
     //   Решение: V3 left, H2 top. Оптимальных решений: 4.
     { id: 5, world: 0, target: 2, hint: { axis: 'V', at: 3, side: 'right' },
-      lines: [{ axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }, { axis: 'V', at: 4 }],
+      lines: [{ axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }, { axis: 'V', at: 4 }, { axis: 'V', at: 1 }],
       map: [
         '.│┐...',
         '#G┘...',
@@ -118,7 +118,7 @@
     //   Решение: H2 top, V4 right. Оптимальных решений: 2.
     { id: 10, world: 1, target: 2, hint: { axis: 'H', at: 2, side: 'top' },
       tip: 'tip.bridge',
-      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }, { axis: 'H', at: 3 }, { axis: 'V', at: 2 }],
       map: [
         '.~..S',
         '.=┘..',
@@ -132,7 +132,7 @@
     // L11 (4x5, target 3). Идея: поле 4x5: дороги и камень, ложная дорожка у края.
     //   Решение: H4 bottom, H1 top, V3 right. Оптимальных решений: 6.
     { id: 11, world: 2, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'H', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'V', at: 3 }],
+      lines: [{ axis: 'H', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'H', at: 2 }],
       map: [
         '.└.G',
         '#..┌',
@@ -156,7 +156,7 @@
     // L13 (6x4, target 3). Идея: вода и камни на широком поле 6x4; лишняя линия убрана.
     //   Решение: H1 top, V1 left, V2 left. Оптимальных решений: 3.
     { id: 13, world: 2, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 5 }, { axis: 'H', at: 3 }],
       map: [
         '....S#',
         '..~...',
@@ -167,7 +167,7 @@
     // L14 (6x6, target 3). Идея: пустое поле с двумя обрывками дороги; лишняя линия убрана.
     //   Решение: V3 left, H3 bottom, H1 top. Оптимальных решений: 6.
     { id: 14, world: 2, target: 3, hint: { axis: 'V', at: 3, side: 'left' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }, { axis: 'V', at: 2 }],
       map: [
         '..┘...',
         '......',
@@ -206,7 +206,7 @@
     // L17 (5x5, target 3). Идея: квадрат 5x5, камни по углам; разные куски дороги.
     //   Решение: V4 right, H2 top, H2 bottom. Оптимальных решений: 9.
     { id: 17, world: 3, target: 3, hint: { axis: 'H', at: 4, side: 'bottom' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }],
       map: [
         '│....',
         '┘...S',
@@ -232,7 +232,7 @@
     // L19 (5x6, target 4). Идея: река поперёк поля: нужную дорогу складывают через воду.
     //   Решение: V4 right, V2 right, V1 left, H4 bottom. Оптимальных решений: 8.
     { id: 19, world: 3, target: 4, hint: { axis: 'V', at: 4, side: 'right' },
-      lines: [{ axis: 'V', at: 2 }, { axis: 'V', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }],
+      lines: [{ axis: 'V', at: 2 }, { axis: 'V', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 1 }],
       map: [
         '──...',
         '....G',
@@ -245,7 +245,7 @@
     // L20 (6x4, target 4). Идея: широкое поле 6x4: дороги по всему полю, камни закрывают прямой путь.
     //   Решение: H1 top, H1 top, V1 left, V1 left. Оптимальных решений: 6.
     { id: 20, world: 3, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 3 }],
       map: [
         '....─.',
         '#─┘...',
@@ -273,7 +273,7 @@
     // L22 (4x4, target 2). Идея: компактное поле 4x4, камни по бокам и булавка; ничего лишнего.
     //   Решение: H3 bottom, H2 bottom. Оптимальных решений: 3.
     { id: 22, world: 4, target: 2, hint: { axis: 'H', at: 3, side: 'bottom' },
-      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }],
       pins: [{ x: 2, y: 1 }],
       map: [
         '.S..',
@@ -285,7 +285,7 @@
     // L23 (6x4, target 3). Идея: забор из трёх булавок и широкое поле 6x4.
     //   Решение: H1 top, V2 left, V1 left. Оптимальных решений: 3.
     { id: 23, world: 4, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'V', at: 2 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }],
       pins: [{ x: 3, y: 1 }, { x: 3, y: 2 }, { x: 3, y: 3 }],
       map: [
         '....G.',
@@ -297,7 +297,7 @@
     // L24 (6x4, target 3). Идея: река вдоль правого края, цель за рекой; булавка.
     //   Решение: V4 right, V1 left, V1 left. Оптимальных решений: 3.
     { id: 24, world: 4, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 5 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 5 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }],
       pins: [{ x: 2, y: 1 }],
       map: [
         '....~.',
@@ -309,12 +309,12 @@
     // L25 (6x4, target 3). Идея: поле 6x4 с булавками: булавка не даёт сложить нужную клетку.
     //   Решение: H1 top, H1 top, V2 left. Оптимальных решений: 3.
     { id: 25, world: 4, target: 3, hint: { axis: 'V', at: 2, side: 'left' },
-      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }],
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 4 }],
       pins: [{ x: 3, y: 3 }, { x: 5, y: 2 }],
       map: [
         '.#┌..┐',
-        '..│.S.',
-        '......',
+        '.─│.S.',
+        '.│#...',
         'G...─┘'
       ] },
 
@@ -332,7 +332,7 @@
     // L27 (5x4, target 3). Идея: поле 5x4 с булавками и дорогами по краям.
     //   Решение: H3 bottom, V4 right, V2 right. Оптимальных решений: 3.
     { id: 27, world: 4, target: 3, hint: { axis: 'V', at: 4, side: 'right' },
-      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }],
+      lines: [{ axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }, { axis: 'H', at: 2 }],
       pins: [{ x: 1, y: 1 }, { x: 1, y: 2 }],
       map: [
         '.┐..┌',
@@ -391,7 +391,7 @@
     //   Решение: H1 top, V4 right. Оптимальных решений: 2.
     { id: 31, world: 5, target: 2, hint: { axis: 'V', at: 4, side: 'right' },
       tip: 'tip.portal',
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 4 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 4 }, { axis: 'H', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }],
       map: [
         'S─.#.',
         '..O#.',
@@ -403,7 +403,7 @@
     //   Решение: V4 right, H3 bottom. Оптимальных решений: 2.
     //   Ловушки (после них за target не решить): H1 top, V1 left.
     { id: 32, world: 5, target: 2, hint: { axis: 'V', at: 4, side: 'right' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 2 }],
       map: [
         'S─O..',
         '.###.',
@@ -420,13 +420,13 @@
         '.┌.O.S',
         '.└....',
         'O..G.#',
-        '......'
+        '.──.#.'
       ] },
 
     // L34 (4x6, target 3). Идея: высокое поле 4x6: порталы по разным углам, камни прикрывают путь героя.
     //   Решение: V3 right, H2 top, H3 bottom. Оптимальных решений: 6.
     { id: 34, world: 5, target: 3, hint: { axis: 'V', at: 3, side: 'right' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }, { axis: 'H', at: 4 }],
       map: [
         '#..S',
         'O...',
@@ -439,7 +439,7 @@
     // L35 (5x5, target 3). Идея: поле 5x5: порталы и два куска дороги, камни по краям.
     //   Решение: V1 left, H1 top, V3 right. Оптимальных решений: 6.
     { id: 35, world: 5, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }, { axis: 'V', at: 3 }],
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }, { axis: 'V', at: 2 }, { axis: 'V', at: 3 }],
       map: [
         '#...S',
         '.└┘..',
@@ -452,7 +452,7 @@
     //   Решение: V1 left, H2 top, V4 right. Оптимальных решений: 6.
     //   Ловушки (после них за target не решить): H3 bottom, V2 left.
     { id: 36, world: 5, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
-      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 5 }, { axis: 'H', at: 3 }, { axis: 'V', at: 2 }],
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 5 }, { axis: 'H', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 4 }],
       pins: [{ x: 3, y: 2 }],
       map: [
         '.~#O..',
@@ -466,7 +466,7 @@
     // L37 (5x6, target 3). Идея: река поперёк поля, порталы перепрыгивают её; булавка.
     //   Решение: H1 top, H3 bottom, H1 top. Оптимальных решений: 3.
     { id: 37, world: 5, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }, { axis: 'V', at: 2 }],
       pins: [{ x: 2, y: 3 }],
       map: [
         '....S',
@@ -523,10 +523,10 @@
     // без двери (D -> перекрёсток) либо меньше сгибов, либо больше оптимальных решений.
 
     // L41 (3x6, target 2). Идея: знакомство с ключом: герой стоит у двери, ключ сбоку.
-    //   Решение: H4 bottom, V1 left. Оптимальных решений: 2.
+    //   Решение: H4 bottom, V1 left. Оптимальных решений: 4.
     { id: 41, world: 6, target: 2, hint: { axis: 'V', at: 1, side: 'left' },
       tip: 'tip.key',
-      lines: [{ axis: 'H', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }],
+      lines: [{ axis: 'H', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }],
       map: [
         'S.K',
         'D.┘',
@@ -539,7 +539,7 @@
     // L42 (4x5, target 2). Идея: второй уровень с ключом: простое поле 4x5, ключ сверху, дверь под героем.
     //   Решение: V2 left, H1 top. Оптимальных решений: 5.
     { id: 42, world: 6, target: 2, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }],
       map: [
         '..K.',
         '..──',
@@ -551,7 +551,7 @@
     // L43 (5x4, target 3). Идея: ключ за рекой, дверь внизу.
     //   Решение: V4 right, V3 right, H1 top. Оптимальных решений: 3.
     { id: 43, world: 6, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }],
       map: [
         'S.┌┐.',
         '...#.',
@@ -562,7 +562,7 @@
     // L44 (6x4, target 3). Идея: стена камней, ключ и дверь по разные стороны.
     //   Решение: V1 left, H1 top, V4 right. Оптимальных решений: 6.
     { id: 44, world: 6, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 5 }],
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 5 }, { axis: 'V', at: 4 }],
       map: [
         '.┐.S#.',
         '.└..#.',
@@ -585,7 +585,7 @@
     // L46 (6x5, target 3). Идея: вода, ключ и дверь в разных углах; лишняя линия убрана.
     //   Решение: V1 left, H4 bottom, V2 left. Оптимальных решений: 3.
     { id: 46, world: 6, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
-      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }],
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }],
       map: [
         'S....~',
         '‖~....',
@@ -597,7 +597,7 @@
     // L47 (5x5, target 3). Идея: квадрат 5x5, булавка у края, ключ в центре.
     //   Решение: H4 bottom, V3 right, H3 bottom. Оптимальных решений: 3.
     { id: 47, world: 6, target: 3, hint: { axis: 'V', at: 3, side: 'right' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }],
       pins: [{ x: 0, y: 2 }],
       map: [
         'G....',
@@ -623,7 +623,7 @@
     // L49 (5x6, target 4). Идея: высокое поле 5x6: вода с мостом, ключ, дверь и булавка.
     //   Решение: H1 top, V1 left, V1 left, H2 top. Оптимальных решений: 6.
     { id: 49, world: 6, target: 4, hint: { axis: 'V', at: 1, side: 'left' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }],
       pins: [{ x: 4, y: 3 }],
       map: [
         '~..G.',
@@ -655,7 +655,7 @@
     //   Решение: V2 left, H3 bottom. Оптимальных решений: 2.
     { id: 51, world: 7, target: 2, hint: { axis: 'V', at: 2, side: 'left' },
       tip: 'tip.two',
-      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 3 }],
+      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 4 }],
       map: [
         'S...┐',
         '..┌s│',
@@ -666,7 +666,7 @@
     // L52 (5x4, target 2). Идея: два героя по обе стороны стены камней, у каждого своя дорога.
     //   Решение: V4 right, V1 left. Оптимальных решений: 2.
     { id: 52, world: 7, target: 2, hint: { axis: 'V', at: 1, side: 'left' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }],
       map: [
         '.Ss.┌',
         '┘.┐.g',
@@ -677,7 +677,7 @@
     // L53 (6x4, target 3). Идея: дороги героев пересекаются крестом.
     //   Решение: H1 top, V1 left, V1 left. Оптимальных решений: 3.
     { id: 53, world: 7, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }],
+      lines: [{ axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 5 }],
       map: [
         '.....┘',
         '...S─.',
@@ -688,7 +688,7 @@
     // L54 (5x5, target 3). Идея: два героя за общей стеной.
     //   Решение: V4 right, H1 top, V1 left. Оптимальных решений: 6.
     { id: 54, world: 7, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }],
       map: [
         '.#└S.',
         '##...',
@@ -700,7 +700,7 @@
     // L55 (4x6, target 3). Идея: узкое поле 4x6, стена камней.
     //   Решение: H2 top, H1 top, V1 left. Оптимальных решений: 3.
     { id: 55, world: 7, target: 3, hint: { axis: 'H', at: 2, side: 'top' },
-      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }],
+      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }],
       map: [
         '....',
         '.┌.g',
@@ -713,7 +713,7 @@
     // L56 (6x5, target 3). Идея: река с булавкой, два героя.
     //   Решение: V4 right, H4 bottom, V2 left. Оптимальных решений: 6.
     { id: 56, world: 7, target: 3, hint: { axis: 'V', at: 4, side: 'right' },
-      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 5 }],
+      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 5 }, { axis: 'V', at: 3 }],
       pins: [{ x: 2, y: 1 }],
       map: [
         '..~g.│',
@@ -750,16 +750,17 @@
         '.G..~'
       ] },
 
-    // L59 (6x5, target 4). Идея: ключ и дверь у двух героев; лишние линии убраны.
-    //   Решение: H4 bottom, V1 left, V1 left, H3 bottom. Оптимальных решений: 6.
-    { id: 59, world: 7, target: 4, hint: { axis: 'H', at: 4, side: 'bottom' },
-      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 3 }],
+    // L59 (6x6, target 4). Идея: общий ключ: лиса берёт ключ, дверь на дороге панды открывается для неё; обе дороги собираются сгибами.
+    //   Решение: H1 top, H1 top, V1 left, V1 left (лиса идёт первой, панда ждёт). Оптимальных решений: 6.
+    { id: 59, world: 7, target: 4, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }],
       map: [
-        '...SK.',
-        'G..D┘.',
-        '..s.g.',
-        '..┌...',
-        '..┘─..'
+        '.│.┐..',
+        '.┘..#.',
+        'S.....',
+        '..#│┌G',
+        '...K┘.',
+        's..Dg.'
       ] },
 
     // L60 (6x6, target 4). Идея: два героя и портал за стеной.
@@ -773,6 +774,483 @@
         'gG....',
         '..O...',
         '│....S'
+      ] },
+
+    // ======== Мир 8 (уровни 61-70): подводный риф ========
+    // L61 (5x5, target 3). Идея: вода как ров: сложить так, чтобы дороги по обе стороны сошлись.
+    //   Решение: V4 right, H2 top, V1 left. Оптимальных решений: 12.
+    { id: 61, world: 8, target: 3, hint: { axis: 'V', at: 4, side: 'right' },
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 3 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }],
+      map: [
+        '.~..G',
+        '.....',
+        '.~.│.',
+        '#└┘.│',
+        'S.─.└'
+      ] },
+    // L62 (5x4, target 3). Идея: водяные клетки по краю, дорога прячется за кусками.
+    //   Решение: V2 left, H3 bottom, H2 bottom. Оптимальных решений: 3.
+    { id: 62, world: 8, target: 3, hint: { axis: 'H', at: 3, side: 'bottom' },
+      lines: [{ axis: 'H', at: 2 }, { axis: 'V', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 3 }],
+      map: [
+        '.~.G┐',
+        '┌#..│',
+        '└..─┘',
+        'S~..~'
+      ] },
+    // L63 (4x6, target 3). Идея: мост через воду, сгиб ставит его на нужное место.
+    //   Решение: V3 right, H5 bottom, H1 top. Оптимальных решений: 6.
+    { id: 63, world: 8, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 5 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }],
+      map: [
+        '┌┘.S',
+        '##..',
+        '~~‖.',
+        '#..│',
+        '~...',
+        '.G┐.'
+      ] },
+    // L64 (6x6, target 3). Идея: портал и камни: прыжок экономит сгиб.
+    //   Решение: V2 left, H4 bottom, V3 right. Оптимальных решений: 6.
+    { id: 64, world: 8, target: 3, hint: { axis: 'H', at: 4, side: 'bottom' },
+      lines: [{ axis: 'H', at: 2 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'V', at: 5 }],
+      map: [
+        'G#...O',
+        '.#.#..',
+        '.S..#.',
+        'O.┌.#.',
+        '──│.┌┐',
+        '.──..#'
+      ] },
+    // L65 (6x4, target 3). Идея: мост и вода, сложить дорогу к финишу поверх воды.
+    //   Решение: V5 right, H1 top, V4 right. Оптимальных решений: 3.
+    { id: 65, world: 8, target: 3, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'V', at: 1 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }],
+      map: [
+        '..G..~',
+        '...~┌┐',
+        '.┌┘#..',
+        '.└=..S'
+      ] },
+    // L66 (5x6, target 4). Идея: портал рядом с водой, ловушка первого сгиба.
+    //   Решение: H1 top, H2 top, V1 left, V1 left. Оптимальных решений: 12.
+    { id: 66, world: 8, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }],
+      map: [
+        '┐..#G',
+        '│..~.',
+        '.#.#.',
+        '..#.O',
+        '#....',
+        'S┌┐O.'
+      ] },
+    // L67 (6x6, target 4). Идея: портал, мост и вода вместе.
+    //   Решение: V1 left, V4 right, H1 top, H1 top. Оптимальных решений: 12.
+    { id: 67, world: 8, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }, { axis: 'V', at: 2 }, { axis: 'V', at: 5 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }],
+      map: [
+        'S...#┌',
+        '..=.#└',
+        '..~O#~',
+        '#.~┌─.',
+        '~─┘#..',
+        '#..G.O'
+      ] },
+    // L68 (6x5, target 4). Идея: портал в углах, вода в центре.
+    //   Решение: V5 right, V4 right, H4 bottom, H3 bottom. Оптимальных решений: 6.
+    { id: 68, world: 8, target: 4, hint: { axis: 'H', at: 4, side: 'bottom' },
+      lines: [{ axis: 'V', at: 4 }, { axis: 'V', at: 5 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'H', at: 2 }, { axis: 'H', at: 3 }],
+      map: [
+        '#.O..G',
+        'O.#...',
+        '..~.#~',
+        '┌─...#',
+        'S...#.'
+      ] },
+    // L69 (6x6, target 4). Идея: мост и портал, ловушка воды.
+    //   Решение: V5 right, H1 top, V4 right, H4 bottom. Оптимальных решений: 12.
+    { id: 69, world: 8, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'H', at: 1 }, { axis: 'V', at: 4 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }],
+      map: [
+        'G..─┘.',
+        '..#.#.',
+        'O#...O',
+        '~..~‖.',
+        '.#....',
+        '##.S└┐'
+      ] },
+    // L70 (5x6, target 4). Идея: финал рифа: портал и вода, четыре сгиба.
+    //   Решение: V4 right, H1 top, H4 bottom, H3 bottom. Оптимальных решений: 12.
+    { id: 70, world: 8, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }, { axis: 'H', at: 2 }, { axis: 'V', at: 4 }, { axis: 'H', at: 1 }, { axis: 'H', at: 5 }],
+      map: [
+        '.#..S',
+        '.#O..',
+        'O##.┌',
+        '─┘..└',
+        '.....',
+        'G.#~.'
+      ] },
+
+    // ======== Мир 9 (уровни 71-80): вулкан ========
+    // L71 (4x5, target 3). Идея: первая булавка у вулкана: часть дороги нельзя двигать.
+    //   Решение: H4 bottom, V2 left, H1 top. Оптимальных решений: 6.
+    { id: 71, world: 9, target: 3, hint: { axis: 'V', at: 2, side: 'left' },
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }],
+      pins: [{ x: 2, y: 2 }],
+      map: [
+        'G─..',
+        '...┌',
+        '..#│',
+        '.##.',
+        '...S'
+      ] },
+    // L72 (5x5, target 3). Идея: ключ и дверь: сначала ключ, потом финиш; в середине поля отдельные куски дороги.
+    //   Решение: V3 right, H4 bottom, H3 bottom. Оптимальных решений: 3.
+    { id: 72, world: 9, target: 3, hint: { axis: 'H', at: 4, side: 'bottom' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'V', at: 3 }, { axis: 'H', at: 4 }, { axis: 'V', at: 1 }],
+      map: [
+        'K..S─',
+        'D....',
+        '.#.│#',
+        '.──#.',
+        'G...#'
+      ] },
+    // L73 (6x4, target 3). Идея: булавка и вода-лава: складывать мимо булавки.
+    //   Решение: V5 right, V4 right, H2 top. Оптимальных решений: 3.
+    { id: 73, world: 9, target: 3, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'H', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }, { axis: 'V', at: 5 }, { axis: 'V', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 2 }],
+      pins: [{ x: 2, y: 3 }],
+      map: [
+        '└┐...G',
+        '...#.~',
+        '#.S│┐.',
+        '##└.┘┘'
+      ] },
+    // L74 (4x6, target 3). Идея: дверь на пути, ключ в другом конце карты.
+    //   Решение: H1 top, H1 top, H2 bottom. Оптимальных решений: 9.
+    { id: 74, world: 9, target: 3, hint: { axis: 'H', at: 4, side: 'bottom' },
+      lines: [{ axis: 'H', at: 5 }, { axis: 'H', at: 2 }, { axis: 'V', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 1 }],
+      pins: [{ x: 1, y: 2 }],
+      map: [
+        '..S#',
+        '...#',
+        '#..├',
+        'GD..',
+        '..┐.',
+        '#K─┘'
+      ] },
+    // L75 (5x6, target 3). Идея: ключ за водой: сложить так, чтобы дотянуться.
+    //   Решение: V1 left, H5 bottom, H3 bottom. Оптимальных решений: 3.
+    { id: 75, world: 9, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'H', at: 5 }],
+      map: [
+        '┘~DG.',
+        '....#',
+        '#└#.#',
+        '..#..',
+        'K....',
+        '.└S~~'
+      ] },
+    // L76 (6x5, target 4). Идея: булавка охраняет ключ, дверь рядом с финишем.
+    //   Решение: H4 bottom, H3 bottom, V5 right, V3 right. Оптимальных решений: 6.
+    { id: 76, world: 9, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'V', at: 3 }, { axis: 'V', at: 5 }],
+      pins: [{ x: 0, y: 2 }],
+      map: [
+        'S.G┐.┌',
+        '├D.┘..',
+        '..#...',
+        '..##.#',
+        'K#....'
+      ] },
+    // L77 (5x5, target 4). Идея: две булавки: ходы по ним закрыты.
+    //   Решение: V4 right, H1 top, H3 bottom, V2 right. Оптимальных решений: 12.
+    { id: 77, world: 9, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 4 }, { axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'V', at: 2 }],
+      pins: [{ x: 1, y: 2 }, { x: 0, y: 2 }],
+      map: [
+        '.G..┘',
+        '.....',
+        '#.│#.',
+        '┐.┘#.',
+        '└S.#.'
+      ] },
+    // L78 (6x6, target 4). Идея: ключ, дверь и булавка: правильный порядок сгибов.
+    //   Решение: H1 top, V5 right, V1 left, H1 top. Оптимальных решений: 12.
+    { id: 78, world: 9, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 5 }, { axis: 'V', at: 1 }, { axis: 'V', at: 3 }, { axis: 'V', at: 4 }, { axis: 'H', at: 2 }],
+      pins: [{ x: 4, y: 5 }],
+      map: [
+        'S.#.│.',
+        '└─#.┘.',
+        '....#┐',
+        '┤.K.#┘',
+        'D.──.G',
+        '##.~─┘'
+      ] },
+    // L79 (6x5, target 4). Идея: две булавки и дверь, ловушка первого сгиба.
+    //   Решение: V5 right, H1 top, V1 left, V1 left. Оптимальных решений: 12.
+    { id: 79, world: 9, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }],
+      pins: [{ x: 3, y: 1 }, { x: 2, y: 3 }],
+      map: [
+        '.│#S└┘',
+        '.└....',
+        'K..┴.┌',
+        '#..#D.',
+        '##.G┘.'
+      ] },
+    // L80 (6x6, target 4). Идея: финал вулкана: ключ, дверь и булавка.
+    //   Решение: V5 right, H1 top, V1 left, H1 top. Оптимальных решений: 12.
+    { id: 80, world: 9, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'H', at: 4 }, { axis: 'V', at: 5 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 3 }, { axis: 'H', at: 2 }],
+      pins: [{ x: 3, y: 2 }],
+      map: [
+        '.S##..',
+        '─┐~...',
+        '..#.#.',
+        '.├K#..',
+        'D.──.G',
+        '.....#'
+      ] },
+
+    // ======== Мир 10 (уровни 81-90): сад сакуры ========
+    // L81 (4x5, target 3). Идея: два героя в саду: обе дороги надо свести к двум финишам.
+    //   Решение: V3 right, H1 top, H1 top. Оптимальных решений: 3.
+    { id: 81, world: 10, target: 3, hint: { axis: 'V', at: 3, side: 'right' },
+      lines: [{ axis: 'H', at: 4 }, { axis: 'H', at: 2 }, { axis: 'V', at: 3 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }],
+      map: [
+        'Gs.┌',
+        '..#.',
+        '...#',
+        '│#┌g',
+        '└─│S'
+      ] },
+    // L82 (5x5, target 3). Идея: общий ключ: один герой открывает дверь другому.
+    //   Решение: H2 top, V1 left, V1 left. Оптимальных решений: 3.
+    { id: 82, world: 10, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 2 }, { axis: 'V', at: 1 }, { axis: 'V', at: 4 }, { axis: 'V', at: 2 }],
+      map: [
+        's..Dg',
+        '.┐G┐#',
+        '.└.K#',
+        '....┐',
+        '#..#S'
+      ] },
+    // L83 (6x4, target 3). Идея: два героя и портал: прыжок для одного из них.
+    //   Решение: V5 right, V1 left, H3 bottom. Оптимальных решений: 6.
+    { id: 83, world: 10, target: 3, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 4 }],
+      map: [
+        'O.Sg#┌',
+        '.##.#│',
+        '..OG..',
+        '─┘...s'
+      ] },
+    // L84 (4x6, target 3). Идея: ключ одного героя открывает дорогу второму; на старте ни один герой не соединён с целью.
+    //   Решение: H1 top, V3 right, H1 top. Оптимальных решений: 3.
+    { id: 84, world: 10, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'H', at: 5 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }, { axis: 'V', at: 3 }, { axis: 'H', at: 2 }],
+      map: [
+        '#g.#',
+        '─┘##',
+        '....',
+        'sDG.',
+        'S.│.',
+        '└─.K'
+      ] },
+    // L85 (5x6, target 3). Идея: портал разводит героев, сгибы сводят их.
+    //   Решение: V4 right, H4 bottom, H3 bottom. Оптимальных решений: 3.
+    { id: 85, world: 10, target: 3, hint: { axis: 'H', at: 4, side: 'bottom' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'V', at: 4 }, { axis: 'H', at: 4 }, { axis: 'V', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }],
+      map: [
+        'O..O.',
+        'S┌g.G',
+        '...┌┘',
+        '..#.#',
+        '#s...',
+        '.└─##'
+      ] },
+    // L86 (6x5, target 4). Идея: булавка держит дорогу одного героя.
+    //   Решение: V5 right, H1 top, H2 top, V4 right. Оптимальных решений: 6.
+    { id: 86, world: 10, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'H', at: 3 }, { axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }, { axis: 'V', at: 4 }],
+      pins: [{ x: 0, y: 3 }],
+      map: [
+        '#Ss...',
+        '.....g',
+        '┌┘└┘##',
+        '└#G#..',
+        '.─....'
+      ] },
+    // L87 (6x6, target 4). Идея: общий ключ на большом поле, дверь на дороге второго героя.
+    //   Решение: H1 top, V4 right, H4 bottom, H3 bottom. Оптимальных решений: 12.
+    { id: 87, world: 10, target: 4, hint: { axis: 'V', at: 4, side: 'right' },
+      lines: [{ axis: 'H', at: 1 }, { axis: 'H', at: 2 }, { axis: 'V', at: 5 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }, { axis: 'H', at: 5 }, { axis: 'V', at: 2 }],
+      map: [
+        '.s.#..',
+        'D.#.#.',
+        'g.G──.',
+        '.S└┐#.',
+        '┐└.#..',
+        '┘.─#.K'
+      ] },
+    // L88 (6x5, target 3). Идея: два героя, портал на краю поля.
+    //   Решение: H1 top, V5 right, V1 left. Оптимальных решений: 6.
+    { id: 88, world: 10, target: 3, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 5 }, { axis: 'V', at: 1 }, { axis: 'V', at: 3 }],
+      map: [
+        '└─...#',
+        '..─s##',
+        'g.└┐#.',
+        '#....O',
+        'S.O.G.'
+      ] },
+    // L89 (5x6, target 4). Идея: булавка и два героя: ходы по булавке закрыты, на старте дороги разорваны.
+    //   Решение: H1 top, H1 top, V1 left, H2 bottom. Оптимальных решений: 12.
+    { id: 89, world: 10, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 3 }, { axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 4 }, { axis: 'H', at: 4 }],
+      pins: [{ x: 2, y: 3 }],
+      map: [
+        'S...#',
+        '...┌.',
+        '┘.─┘┌',
+        'g...│',
+        '┘..#.',
+        '..sG.'
+      ] },
+    // L90 (6x6, target 4). Идея: финал сада: два героя и порталы, герои и порталы разнесены по полю.
+    //   Решение: V1 left, V1 left, H2 top, H1 top. Оптимальных решений: 6.
+    { id: 90, world: 10, target: 4, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'H', at: 2 }],
+      map: [
+        '.#..O.',
+        '......',
+        '└─.──s',
+        '......',
+        'O..#G│',
+        '..S.#g'
+      ] },
+
+    // ======== Мир 11 (уровни 91-100): карамельная страна ========
+    // L91 (5x5, target 3). Идея: ключ, дверь и булавка: карамельная смесь.
+    //   Решение: H4 bottom, H3 bottom, V3 right. Оптимальных решений: 3.
+    { id: 91, world: 11, target: 3, hint: { axis: 'V', at: 3, side: 'right' },
+      lines: [{ axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }, { axis: 'V', at: 3 }],
+      pins: [{ x: 1, y: 2 }],
+      map: [
+        '..#..',
+        'G│.SD',
+        '.└..┘',
+        '#.──#',
+        '.#.K.'
+      ] },
+    // L92 (4x6, target 3). Идея: два героя и булавка на малом поле.
+    //   Решение: H5 bottom, H1 top, V2 right. Оптимальных решений: 6.
+    { id: 92, world: 11, target: 3, hint: { axis: 'V', at: 2, side: 'right' },
+      lines: [{ axis: 'H', at: 5 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'H', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }],
+      pins: [{ x: 1, y: 4 }],
+      map: [
+        '..G┘',
+        '#..#',
+        's.S│',
+        '#│└┘',
+        '┘..#',
+        '..g.'
+      ] },
+    // L93 (6x4, target 3). Идея: портал и вода-ловушка: первый сгиб заманивает в тупик.
+    //   Решение: V1 left, V1 left, H1 top. Оптимальных решений: 3.
+    { id: 93, world: 11, target: 3, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'V', at: 1 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 2 }],
+      map: [
+        '..~└┐G',
+        '.#..#.',
+        '.#~#~O',
+        'S..O..'
+      ] },
+    // L94 (5x6, target 4). Идея: общий ключ: дверь на дороге второго героя, на старте ни один герой не соединён.
+    //   Решение: H1 top, H4 bottom, V1 left, V1 left. Оптимальных решений: 12.
+    { id: 94, world: 11, target: 4, hint: { axis: 'H', at: 1, side: 'top' },
+      lines: [{ axis: 'H', at: 4 }, { axis: 'H', at: 1 }, { axis: 'H', at: 5 }, { axis: 'V', at: 4 }, { axis: 'V', at: 2 }, { axis: 'V', at: 1 }],
+      map: [
+        '#.└G.',
+        '.┐..g',
+        '││..│',
+        '.K.┐D',
+        '..#S.',
+        '....s'
+      ] },
+    // L95 (6x6, target 4). Идея: портал и мост через сироп.
+    //   Решение: V1 left, V1 left, H1 top, H4 bottom. Оптимальных решений: 12.
+    { id: 95, world: 11, target: 4, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 5 }],
+      map: [
+        '..S─┘~',
+        '.....~',
+        '‖~~##.',
+        'O┌┐.G#',
+        '##.#..',
+        '....O.'
+      ] },
+    // L96 (6x5, target 4). Идея: два героя и портал: порталы ведут не туда.
+    //   Решение: H1 top, V5 right, H3 bottom, V4 right. Оптимальных решений: 12.
+    { id: 96, world: 11, target: 4, hint: { axis: 'V', at: 5, side: 'right' },
+      lines: [{ axis: 'H', at: 2 }, { axis: 'H', at: 1 }, { axis: 'H', at: 3 }, { axis: 'V', at: 1 }, { axis: 'V', at: 5 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }],
+      map: [
+        's....#',
+        '.##└┐.',
+        '└g#..O',
+        'G.#...',
+        '.O.S..'
+      ] },
+    // L97 (6x5, target 4). Идея: булавка держит дорогу, герои идут навстречу.
+    //   Решение: V1 left, H1 top, V1 left, V2 left. Оптимальных решений: 4.
+    { id: 97, world: 11, target: 4, hint: { axis: 'V', at: 1, side: 'left' },
+      lines: [{ axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 5 }, { axis: 'V', at: 4 }, { axis: 'H', at: 1 }, { axis: 'V', at: 2 }],
+      pins: [{ x: 4, y: 3 }],
+      map: [
+        '│#.s..',
+        '┘#..┐.',
+        'S..g┘.',
+        '│└┘##G',
+        '#.└─┘.'
+      ] },
+    // L98 (5x6, target 4). Идея: мост и два героя.
+    //   Решение: H1 top, V1 left, V1 left, H4 bottom. Оптимальных решений: 12.
+    { id: 98, world: 11, target: 4, hint: { axis: 'H', at: 5, side: 'bottom' },
+      lines: [{ axis: 'V', at: 2 }, { axis: 'H', at: 1 }, { axis: 'V', at: 1 }, { axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 2 }, { axis: 'H', at: 5 }],
+      map: [
+        '#..S┘',
+        '..#..',
+        '┌..g‖',
+        's..#│',
+        '..~G.',
+        '##..┐'
+      ] },
+    // L99 (6x6, target 4). Идея: общий ключ в большом поле, дверь прячет финиш.
+    //   Решение: V5 right, H5 bottom, H4 bottom, V3 right. Оптимальных решений: 6.
+    { id: 99, world: 11, target: 4, hint: { axis: 'H', at: 5, side: 'bottom' },
+      lines: [{ axis: 'V', at: 5 }, { axis: 'H', at: 5 }, { axis: 'V', at: 1 }, { axis: 'H', at: 4 }, { axis: 'V', at: 4 }, { axis: 'V', at: 3 }, { axis: 'H', at: 2 }],
+      map: [
+        '..S..K',
+        'sG┐#.│',
+        'D~└┘..',
+        '.##..#',
+        '...~#.',
+        'g..#..'
+      ] },
+    // L100 (6x6, target 4). Идея: финал игры: два героя, общий ключ и дверь, обе дороги замыкаются последним сгибом.
+    //   Решение: H5 bottom, H4 bottom, V4 right, V3 right. Оптимальных решений: 6.
+    { id: 100, world: 11, target: 4, hint: { axis: 'H', at: 5, side: 'bottom' },
+      lines: [{ axis: 'H', at: 5 }, { axis: 'V', at: 3 }, { axis: 'H', at: 4 }, { axis: 'H', at: 3 }, { axis: 'H', at: 2 }, { axis: 'V', at: 4 }],
+      map: [
+        '└.G.─┐',
+        'sDg──.',
+        '.┌.K─.',
+        '....#.',
+        '│.──..',
+        '─S#─.#'
       ] }
   ];
 })(window.FW = window.FW || {});

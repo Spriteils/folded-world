@@ -12,7 +12,7 @@
   // Символы карты в порядке кодирования (индекс = 5-битный код). Только символы из docs/RULES.md.
   var SYMS = '.#~SGO─│┌┐└┘├┤┬┴┼=‖KDsg';
   var MAX_LEN = 64;        // самый длинный корректный код ~48 символов
-  var MIN_SIZE = 2, MAX_SIZE = 6, MAX_LINES = 10, MAX_WORLD = 9;
+  var MIN_SIZE = 2, MAX_SIZE = 6, MAX_LINES = 10, MAX_WORLD = 11;
   var CHECK_CHARS = 2;
 
   function checksum(str) {

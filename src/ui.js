@@ -264,11 +264,11 @@
     el.toast.className = ''; el.toast.textContent = '';
   }
 
-  function toast(text) {
+  function toast(text, ms) {
     el.toast.textContent = text;
     el.toast.className = 'show';
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.className = ''; }, 2200);
+    toastTimer = setTimeout(function () { el.toast.className = ''; }, ms || 2200);
   }
 
   // ---------- оверлеи (пауза, победа) ----------

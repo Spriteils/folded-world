@@ -189,7 +189,7 @@
       paper: '#efe6f2', paperThick: '#8c80ac', paperEdge: 'rgba(255,250,255,0.9)',
       island: { tones: ['#6c6194', '#5a5080', '#645a8a', '#4c4374', '#6c6194', '#5a5080', '#4c4374'], grass: '#aaa0d2', shadow: '25,15,55', kind: 'glow', accent: '#ffb347' },
       water: { style: 'sparkle', fill: '#2f5f9c', wave: 'rgba(255,220,150,0.5)', shore: 'rgba(10,15,50,0.5)', extra: '#ffd98a' },
-      obstacle: { style: 'chimney', c: ['#4a4468', '#b0605a', '#ffd98a', 'rgba(0,0,0,0.3)'] },
+      obstacle: { style: 'lamphouse', c: ['#eadbc6', '#c0584f', '#ffc866', 'rgba(0,0,0,0.3)'] },
       foldLine: { cut: '#2a1f4d', edge: 'rgba(255,244,210,0.9)', glow: 'rgba(255,214,120,0.7)' },
       confetti: ['#ff7a45', '#ffd23f', '#ff5d8f', '#8f9bff', '#fff3d0', '#4fd6c4'],
       decorChance: 34,
@@ -205,9 +205,107 @@
         accent: '#fbe9ff', accentBorder: '#8a68c0', ink: '#2e1f5a', tip: '#f6eeff', tipBorder: '#a98ad8',
         card: ['#f4e8ff', '#b8a4e6']
       }
+    },
+    { // 8 Подводный риф: бирюзовое дно, кораллы, пузыри
+      name: 'Подводный риф', reachB: 'rgba(18,150,140,0.97)',
+      ground: ['#35b8b2', '#2eaea9'], seam: 'rgba(255,255,255,0.10)',
+      road: ['#d4b872', '#fff2c6'], roadGlow: null,
+      paper: '#e8fbf7', paperThick: '#5fb7c2', paperEdge: 'rgba(255,255,255,0.92)',
+      island: { tones: ['#4c7ea8', '#3b6891', '#456f9c', '#2f547c', '#4c7ea8', '#3b6891', '#2f547c'], grass: '#f1dfa4', shadow: '5,40,70', kind: 'coral', accent: '#ff8fa3' },
+      water: { style: 'reef', fill: '#1d5aa6', wave: 'rgba(170,230,255,0.45)', shore: 'rgba(5,25,70,0.5)', extra: 'rgba(200,240,255,0.85)' },
+      obstacle: { style: 'coral', c: ['#e8486f', '#ff9db2', '#ffe1e8', 'rgba(0,0,0,0.25)'] },
+      foldLine: { cut: '#0b3a5a', edge: 'rgba(235,255,250,0.9)', glow: 'rgba(160,255,240,0.65)' },
+      confetti: ['#ff8fa3', '#ffd23f', '#4fd6c4', '#8fd3ff', '#ffffff', '#ff9a3c'],
+      decorChance: 34,
+      music: { root: 64, scale: [0, 2, 4, 7, 9], bpm: 84, timbre: 'sine', prog: [0, 5, 3, 4], cutoff: 2300 },
+      decor: [
+        { k: 'coral', nb: 1, w: 2, c: ['#ff7a8f', '#ffc2cc'] },
+        { k: 'bubbles', w: 2, c: ['rgba(235,250,255,0.9)'] },
+        { k: 'pebbles', w: 1, c: ['#7fb2b8', '#a8d2d4'] },
+        { k: 'glowflower', w: 1, c: ['#ffd1e8', '#fff3a0'] }
+      ],
+      ui: {
+        bg: ['#8fe6e4', '#2fa9bf', '#0f5a8e'], bar: 'rgba(240,255,252,0.82)', barLine: 'rgba(10,80,110,0.25)',
+        accent: '#e9fffb', accentBorder: '#2c9aa6', ink: '#0d3a52', tip: '#effffc', tipBorder: '#5cc3c8',
+        card: ['#e3fffa', '#8edfdc']
+      }
+    },
+    { // 9 Вулкан: тёмный базальт, лава, светлая пепельная дорога
+      name: 'Вулкан',
+      ground: ['#645e6c', '#5d5765'], seam: 'rgba(255,150,80,0.10)',
+      road: ['#c9b79c', '#fff0d6'], roadGlow: 'rgba(255,140,60,0.28)',
+      paper: '#efe3d6', paperThick: '#7b6558', paperEdge: 'rgba(255,240,225,0.9)',
+      island: { tones: ['#5a3a3a', '#46292f', '#533339', '#3a2025', '#5a3a3a', '#46292f', '#3a2025'], grass: '#2e2a33', shadow: '30,5,5', kind: 'lava', accent: '#ff7a2a' },
+      water: { style: 'lava', fill: '#d9361a', wave: 'rgba(255,196,70,0.7)', shore: 'rgba(40,5,0,0.55)', extra: '#ffd23f' },
+      obstacle: { style: 'basalt', c: ['#3a3542', '#a89fba', '#ffb347', 'rgba(0,0,0,0.35)'] },
+      bridge: { plank: '#5c5462', line: '#2e2a34', edge: '#1b171f' },
+      foldLine: { cut: '#1a0d12', edge: 'rgba(255,236,210,0.9)', glow: 'rgba(255,150,70,0.7)' },
+      confetti: ['#ff7a2a', '#ffd23f', '#ff4a3c', '#fff0d0', '#ff9a3c', '#c8c0d0'],
+      decorChance: 36,
+      music: { root: 52, scale: [0, 3, 5, 7, 10], bpm: 108, timbre: 'square', prog: [0, 0, 3, 4], cutoff: 1500 },
+      decor: [
+        { k: 'spire', nb: 1, w: 2, c: ['#2c2832', '#7b7188'] },
+        { k: 'ember', w: 2, c: ['#ff7a2a', '#ffd23f'] },
+        { k: 'pebbles', w: 1, c: ['#6a6272', '#8a8296'] },
+        { k: 'crack', w: 1, c: ['#2a252e'] }
+      ],
+      ui: {
+        bg: ['#ffa066', '#9a3434', '#2a0f1c'], bar: 'rgba(255,240,226,0.9)', barLine: 'rgba(110,40,30,0.3)',
+        accent: '#fff0e0', accentBorder: '#b8502c', ink: '#40140e', tip: '#fff3e6', tipBorder: '#d9774a',
+        card: ['#ffe9d6', '#e89a78']
+      }
+    },
+    { // 10 Сад сакуры: розовый и зелёный, лепестки, каменные фонари
+      name: 'Сад сакуры',
+      ground: ['#efcfd9', '#e8c6d2'], seam: 'rgba(150,60,90,0.09)',
+      road: ['#d39aa6', '#fffaf6'], roadGlow: null,
+      paper: '#fff3f6', paperThick: '#d9a0b4', paperEdge: 'rgba(255,255,255,0.92)',
+      island: { tones: ['#9a6a5c', '#835549', '#8e6054', '#6e4439', '#9a6a5c', '#835549', '#6e4439'], grass: '#f7a9c6', shadow: '60,25,40', kind: 'petals', accent: '#ff9fc0' },
+      water: { style: 'pond', fill: '#5fa9d8', wave: 'rgba(255,255,255,0.5)', shore: 'rgba(20,60,100,0.4)', extra: '#ffc2d8' },
+      obstacle: { style: 'toro', c: ['#8f949c', '#bcc1c8', '#ffd98a', 'rgba(0,0,0,0.25)'] },
+      foldLine: { cut: '#5a2a3c', edge: 'rgba(255,244,246,0.9)', glow: 'rgba(255,190,215,0.7)' },
+      confetti: ['#ff9fc0', '#ffd3e2', '#ffffff', '#9ee08f', '#ffd23f', '#c4a0ff'],
+      decorChance: 35,
+      music: { root: 69, scale: [0, 2, 3, 7, 8], bpm: 70, timbre: 'triangle', prog: [0, 4, 3, 0], cutoff: 2800 },
+      decor: [
+        { k: 'sakura', nb: 1, w: 2, c: ['#7a4b3a', '#ff9fc0', '#ffc6da'] },
+        { k: 'petals', w: 2, c: ['#ff9fc0', '#ffd3e2', '#ffffff'] },
+        { k: 'tuft', w: 1, c: ['#5ea64c'] },
+        { k: 'pebbles', w: 1, c: ['#9aa0a8', '#c0c5cc'] }
+      ],
+      ui: {
+        bg: ['#ffe0ea', '#f6a9c8', '#8e6fb4'], bar: 'rgba(255,246,248,0.85)', barLine: 'rgba(140,60,90,0.22)',
+        accent: '#fff1f5', accentBorder: '#d77aa0', ink: '#5a2440', tip: '#fff6f8', tipBorder: '#e8a0bd',
+        card: ['#fff0f4', '#f5b5cd']
+      }
+    },
+    { // 11 Карамельная страна: пастель, леденцы, вафельная земля, шоколад
+      name: 'Карамельная страна', reachB: 'rgba(18,150,140,0.97)',
+      ground: ['#b3e8d2', '#a9e1ca'], seam: 'rgba(40,130,100,0.14)',
+      road: ['#ff8fbd', '#fffafd'], roadGlow: null,
+      paper: '#fff4f8', paperThick: '#e79ac0', paperEdge: 'rgba(255,255,255,0.95)',
+      island: { tones: ['#d49a5a', '#bd8247', '#c98d50', '#a66d3a', '#d49a5a', '#bd8247', '#a66d3a'], grass: '#fff6fb', shadow: '90,40,20', kind: 'candy', accent: '#ff6fa8' },
+      water: { style: 'syrup', fill: '#9060e0', wave: 'rgba(255,255,255,0.65)', shore: 'rgba(40,15,100,0.45)', extra: '#ffffff' },
+      obstacle: { style: 'candy', c: ['#ff5d8f', '#ffffff', '#6fd3ff', 'rgba(0,0,0,0.25)'] },
+      bridge: { plank: '#f6dca4', line: '#d8a45c', edge: '#ffffff' },
+      foldLine: { cut: '#6a2a4a', edge: 'rgba(255,248,252,0.95)', glow: 'rgba(255,170,215,0.7)' },
+      confetti: ['#ff5d8f', '#ffd23f', '#4fc3f7', '#7bd88f', '#c4a0ff', '#ffffff'],
+      decorChance: 34,
+      music: { root: 72, scale: [0, 2, 4, 7, 9], bpm: 120, timbre: 'square', prog: [0, 4, 5, 3], cutoff: 3600 },
+      decor: [
+        { k: 'lollipop', nb: 1, w: 2, c: ['#ff5d8f', '#ffffff'] },
+        { k: 'gumdrop', nb: 1, w: 1, c: ['#7bd88f'] },
+        { k: 'sprinkles', w: 2, c: ['#ff5d8f', '#4fc3f7', '#ffd23f', '#ffffff'] },
+        { k: 'pebbles', w: 1, c: ['#8fd0b4', '#d6f5e8'] }
+      ],
+      ui: {
+        bg: ['#ffeaf4', '#ffb5d8', '#a994f0'], bar: 'rgba(255,248,252,0.88)', barLine: 'rgba(150,60,110,0.24)',
+        accent: '#fff3f9', accentBorder: '#e06aa0', ink: '#5a1f44', tip: '#fff8fc', tipBorder: '#f0a0c8',
+        card: ['#fff0f7', '#ffbcdc']
+      }
+
     }
   ];
-
   Themes.REQUIRED = ['confetti', 'name', 'ground', 'seam', 'road', 'paper', 'paperThick', 'paperEdge', 'island', 'water', 'obstacle', 'decor', 'decorChance', 'foldLine', 'music', 'ui'];
   Themes.get = function (world) { return Themes[world] || Themes[0]; };
   FW.Themes = Themes;

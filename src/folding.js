@@ -186,6 +186,47 @@
     };
   }
 
+  // Почему сгиб недопустим. null - допустим; иначе { reason: 'size' | 'pin' | 'cover', cells: [{x,y}], types: [тип, тип] }.
+  //  size: нет такой линии/стороны или движущаяся часть больше неподвижной (cells пуст);
+  //  pin: cells = клетки с булавкой в движущейся части;
+  //  cover: cells = [клетка неподвижной части, клетка движущейся части] первой несовместимой пары (герой/цель первыми).
+  function explain(state, move) {
+    if (computeFold(state, move) !== null) return null;
+    var none = { reason: 'size', cells: [], types: [] };
+    if (!state || !move || !validSide(move.axis, move.side) || !hasLine(state.lines, move.axis, move.at)) return none;
+    var board = state.board, axis = move.axis, k = move.at;
+    var size = axis === 'V' ? board.w : board.h;
+    if (k < 1 || k > size - 1) return none;
+    var movingFirst = (move.side === 'left' || move.side === 'top');
+    var ms = movingFirst ? k : size - k;
+    if (ms > size - ms) return none;
+    var m0 = movingFirst ? 0 : k, m1 = m0 + ms, f0 = movingFirst ? k : 0, x, y;
+    var pins = [];
+    for (y = 0; y < board.h; y++) for (x = 0; x < board.w; x++) {
+      var cc = axis === 'V' ? x : y;
+      if (cc >= m0 && cc < m1 && board.cells[y * board.w + x].pin) pins.push({ x: x, y: y });
+    }
+    if (pins.length) return { reason: 'pin', cells: pins, types: pins.map(function (p) { return board.cells[p.y * board.w + p.x].type; }) };
+    var best = null, bestHero = false;
+    var fixedLen = size - ms;
+    for (var ny = 0; ny < (axis === 'H' ? fixedLen : board.h); ny++) {
+      for (var nx = 0; nx < (axis === 'V' ? fixedLen : board.w); nx++) {
+        var ox = axis === 'V' ? nx + f0 : nx, oy = axis === 'H' ? ny + f0 : ny;
+        var c2 = axis === 'V' ? ox : oy, partner = 2 * k - 1 - c2;
+        if (partner < m0 || partner >= m1) continue;
+        var px = axis === 'V' ? partner : ox, py = axis === 'H' ? partner : oy;
+        var fc = B.cell(board, ox, oy), mc = mirrorCell(B.cell(board, px, py), axis);
+        if (combine(fc, mc) !== null) continue;
+        var hero = isSG(fc.type) || isSG(mc.type);
+        if (!best || (hero && !bestHero)) {
+          best = { reason: 'cover', cells: [{ x: ox, y: oy }, { x: px, y: py }], types: [fc.type, B.cell(board, px, py).type] };
+          bestHero = hero;
+        }
+      }
+    }
+    return best || none;
+  }
+
   // Все допустимые ходы: порядок - линии как в state.lines, сначала left/top, затем right/bottom
   function listMoves(state) {
     var moves = [];
@@ -200,5 +241,5 @@
     return moves;
   }
 
-  FW.Folding = { combine: combine, canFold: canFold, fold: fold, listMoves: listMoves, blockedByPin: blockedByPin };
+  FW.Folding = { explain: explain, combine: combine, canFold: canFold, fold: fold, listMoves: listMoves, blockedByPin: blockedByPin };
 })(window.FW = window.FW || {});

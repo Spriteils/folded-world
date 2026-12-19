@@ -29,7 +29,9 @@
 
   // Общий BFS: маршрут от клетки с типом startType до клетки с типом goalType или null.
   // Состояние = клетка * 2 + (1, если ключ уже взят). Порядок обхода тот же, что и без ключей.
-  function search(board, startType, goalType) {
+  // opts.doorOpen - дверь проходима без ключа; opts.needKey - маршрут обязан взять ключ до цели.
+  function search(board, startType, goalType, opts) {
+    opts = opts || {};
     var w = board.w, h = board.h, n = board.cells.length;
     var start = findType(board, startType), goal = findType(board, goalType);
     if (start < 0 || goal < 0) return null;
@@ -44,7 +46,7 @@
     while (head < queue.length) {
       var st = queue[head++];
       var cur = st >> 1, hasKey = st & 1;
-      if (cur === goal) { found = st; break; }
+      if (cur === goal && (!opts.needKey || hasKey)) { found = st; break; }
       var cx = cur % w, cy = (cur - cx) / w;
       var a = board.cells[cur];
       for (var k = 0; k < DIRS.length; k++) {
@@ -56,7 +58,7 @@
         var b = board.cells[ni];
         if (!B.isWalkable(b)) continue;
         if (!(b.conn & B.opposite(dir.d))) continue;
-        if (b.type === DOOR && !hasKey) continue;
+        if (b.type === DOOR && !hasKey && !opts.doorOpen) continue;
         var ns = ni * 2 + (hasKey || b.type === KEY ? 1 : 0);
         if (prev[ns] !== -2) continue;
         prev[ns] = st;
@@ -86,12 +88,65 @@
 
   // -> { a: маршрут первого героя | null, b: маршрут второго героя | null | undefined }.
   // b === undefined, если на доске нет ни start2, ни goal2; null, если пара есть (или неполна), но маршрута нет.
+  // Общий ключ (версия 11): если герою нужна дверь, а ключ достаёт только другой герой, то маршрут достающего
+  // проходит через ключ к его цели, а first = 'a' | 'b' - кто идёт первым. Иначе first = null.
+  function passesKey(board, route) {
+    var k = findType(board, B.TYPES.KEY);
+    if (k < 0 || !route) return false;
+    for (var i = 0; i < route.length; i++) if (route[i].y * board.w + route[i].x === k) return true;
+    return false;
+  }
   function findRoutes(board) {
-    var res = { a: findRoute(board), b: undefined };
-    if (findType(board, B.TYPES.START2) >= 0 || findType(board, B.TYPES.GOAL2) >= 0) {
-      res.b = search(board, B.TYPES.START2, B.TYPES.GOAL2);
+    var T = B.TYPES, res = { a: findRoute(board), b: undefined, first: null };
+    if (findType(board, T.START2) >= 0 || findType(board, T.GOAL2) >= 0) {
+      res.b = search(board, T.START2, T.GOAL2);
+      if ((res.a === null) !== (res.b === null) && findType(board, T.KEY) >= 0 && findType(board, T.DOOR) >= 0) {
+        var aNeeds = res.a === null;   // герою a нужна дверь, ключ должен достать b (или наоборот)
+        var needy = aNeeds ? search(board, T.START, T.GOAL, { doorOpen: true }) : search(board, T.START2, T.GOAL2, { doorOpen: true });
+        if (needy) {
+          var getter = aNeeds ? res.b : res.a;
+          if (!passesKey(board, getter)) getter = aNeeds ? search(board, T.START2, T.GOAL2, { needKey: true }) : search(board, T.START, T.GOAL, { needKey: true });
+          if (getter) {
+            if (aNeeds) { res.a = needy; res.b = getter; res.first = 'b'; } else { res.b = needy; res.a = getter; res.first = 'a'; }
+          }
+        }
+      }
     }
     return res;
+  }
+
+  // Клетки, до которых герой доходит сейчас. Дверь открыта для обоих, если хотя бы один герой доходит до ключа без двери.
+  // -> { a: [bool на клетку], b: [bool...] | null }
+  function flood(board, start, doorPass) {
+    var w = board.w, h = board.h, n = board.cells.length, seen = [], i;
+    for (i = 0; i < n; i++) seen.push(false);
+    if (start < 0) return seen;
+    var pair = portalPair(board), DOOR = B.TYPES.DOOR, stack = [start];
+    seen[start] = true;
+    while (stack.length) {
+      var cur = stack.pop(), cx = cur % w, cy = (cur - cx) / w, a = board.cells[cur];
+      for (var k = 0; k < DIRS.length; k++) {
+        var dir = DIRS[k];
+        if (!(a.conn & dir.d)) continue;
+        var nx = cx + dir.dx, ny = cy + dir.dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        var ni = ny * w + nx, b = board.cells[ni];
+        if (seen[ni] || !B.isWalkable(b) || !(b.conn & B.opposite(dir.d))) continue;
+        if (b.type === DOOR && !doorPass) continue;
+        seen[ni] = true; stack.push(ni);
+      }
+      if (pair && (cur === pair[0] || cur === pair[1])) {
+        var o = cur === pair[0] ? pair[1] : pair[0];
+        if (!seen[o]) { seen[o] = true; stack.push(o); }
+      }
+    }
+    return seen;
+  }
+  function reach(board) {
+    var T = B.TYPES, sa = findType(board, T.START), sb = findType(board, T.START2), key = findType(board, T.KEY);
+    var open = false;
+    if (key >= 0) open = flood(board, sa, false)[key] || (sb >= 0 && flood(board, sb, false)[key]);
+    return { a: flood(board, sa, open), b: sb >= 0 ? flood(board, sb, open) : null };
   }
 
   // шаг маршрута между несоседними клетками - прыжок через портал
@@ -115,5 +170,5 @@
     return { i: 0, fr: 0, jump: false };
   }
 
-  FW.Pathfinding = { findRoute: findRoute, findRoutes: findRoutes, isJump: isJump, routeUnits: routeUnits, locate: locate };
+  FW.Pathfinding = { findRoute: findRoute, findRoutes: findRoutes, reach: reach, isJump: isJump, routeUnits: routeUnits, locate: locate };
 })(window.FW = window.FW || {});
