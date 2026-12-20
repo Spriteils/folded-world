@@ -1202,9 +1202,10 @@
     if (island) drawLip(ctx, rc, cs);
     drawTiles(ctx, board, pos, cs, reg, t);
     if (island) { // свет сверху-слева
-      var lg = ctx.createLinearGradient(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h);
+      var rf = regionRect(pos, cs, fullReg(board), ALL_MG); // градиент привязан ко всему листу: у половины на сгибе яркость та же, что у целого поля
+      var lg = ctx.createLinearGradient(rf.x, rf.y, rf.x + rf.w, rf.y + rf.h);
       lg.addColorStop(0, 'rgba(255,255,240,0.14)'); lg.addColorStop(0.5, 'rgba(255,255,240,0)'); lg.addColorStop(1, 'rgba(20,10,0,0.12)');
-      ctx.fillStyle = lg; ctx.fillRect(pos.x, pos.y, (reg.c1 - reg.c0) * cs, (reg.r1 - reg.r0) * cs);
+      ctx.fillStyle = lg; ctx.fillRect(pos.x + reg.c0 * cs, pos.y + reg.r0 * cs, (reg.c1 - reg.c0) * cs, (reg.r1 - reg.r0) * cs);
     }
   }
 
