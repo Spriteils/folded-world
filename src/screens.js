@@ -159,7 +159,7 @@
       try { R.drawIsland2D(ctx, world, W, ih); } catch (e) { /* без островка */ }
       ctx.restore();
     }
-    var size = Math.round(H * 0.5), oc = FW.Outfits.current();
+    var size = Math.round(H * 0.5), oc = (adPick && adPlatform()) ? adPick : FW.Outfits.current(); // закрытый наряд, выбранный за рекламу, герой примеряет сразу (сохранение не меняется)
     var rx = W * 0.455, cyI = top + ih * 0.41, ry = Math.min(ih * 0.17, rx * 0.4);
     var soles = cyI + ry * 0.7, b = UI.heroBounds(size, oc);
     UI.drawHeroSafe(ctx, W / 2 - rx * 0.12, soles - 0.79 * b.bottom, size, 'happy', oc);
@@ -176,16 +176,54 @@
   }
 
   function fadeTop() { var s = $('outfitScroll'); s.style.setProperty('--fadeTop', Math.min(26, s.scrollTop) + 'px'); } // мягкое затухание сверху, когда список прокручен
+  // ---- наряд за рекламу (только Яндекс Игры): закрытый наряд можно надеть до конца дня ----
+  var adPick = null;
+  function adPlatform() { var P = FW.Platform; return !!P && P.name === 'yandex' && P.hasRewarded(); }
+  function renderAdBar() {
+    var bar = $('outfitAd'), O = FW.Outfits;
+    if (!bar) return;
+    var show = !!adPick && adPlatform() && !O.wearable(adPick);
+    bar.classList.toggle('hidden', !show);
+    var oh = $('outfitHint'); if (oh) oh.classList.toggle('hidden', show); // общая подпись скрыта, пока есть кнопка и её подпись
+    drawStage();
+    if (!show) return;
+    $('outfitAdLbl').textContent = t('outfits.wearAd');
+    $('outfitAdNote').textContent = t('outfits.adDay');
+  }
+  function onOutfitAd() {
+    var id = adPick, P = FW.Platform;
+    if (!id || !adPlatform()) return;
+    var btn = $('btnOutfitAd'); btn.disabled = true;
+    P.rewarded(function (ok, why) {
+      btn.disabled = false;
+      if (ok && FW.Outfits.wearToday(id)) { adPick = null; renderOutfits(true); renderAdBar(); cheer(); }
+      else $('outfitAdNote').textContent = t(why === 'closed' ? 'outfits.adClosed' : 'outfits.adFail');
+    });
+  }
+  // название наряда целиком: сначала уменьшаем шрифт до 11px, если не помещается - переносим на вторую строку (ничего не обрезается)
+  function fitNames(grid) {
+    var names = grid.querySelectorAll('.oc-name'), i, nm, fs;
+    for (i = 0; i < names.length; i++) {
+      nm = names[i]; nm.style.fontSize = ''; nm.classList.remove('fit2');
+      if (nm.scrollWidth <= nm.clientWidth + 1) continue;
+      fs = parseFloat(window.getComputedStyle(nm).fontSize) || 14;
+      while (nm.scrollWidth > nm.clientWidth + 1 && fs > 11) { fs -= 1; nm.style.fontSize = fs + 'px'; }
+      if (nm.scrollWidth > nm.clientWidth + 1) nm.classList.add('fit2');
+    }
+  }
   function renderOutfits(keepScroll) {
     var O = FW.Outfits, st = O.stats(), cur = O.current(), grid = $('outfitGrid'), sc = $('outfitScroll'), keepTop = sc.scrollTop;
     grid.innerHTML = '';
     $('outfitStars').textContent = t('outfits.stars', { n: st.stars });
+    var oh = $('outfitHint'); if (oh) { var hk = adPlatform() ? 'outfits.hintAd' : 'outfits.hint'; oh.setAttribute('data-i18n', hk); oh.textContent = t(hk); }
     var ids = [null].concat(O.ids);
     ids.forEach(function (id) {
-      var locked = id !== null && !O.isUnlocked(id, st), need = id ? O.need(id, st) : null;
+      var locked = id !== null && !O.wearable(id), need = id ? O.need(id, st) : null;
+      var byAd = id !== null && !O.isUnlocked(id, st) && !locked; // надет за рекламу до конца дня
+      var adOk = locked && adPlatform();
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'outfit-card' + (locked ? ' locked' : '') + (id === cur ? ' on' : '');
+      b.className = 'outfit-card' + (locked ? ' locked' : '') + (id === cur ? (adPick ? ' worn' : ' on') : '') + (locked && adOk && id === adPick ? ' pick' : '');
       var cv = document.createElement('canvas'), nm = document.createElement('span'), sub = document.createElement('span');
       nm.className = 'oc-name'; nm.textContent = outfitName(id);
       sub.className = 'oc-sub';
@@ -200,15 +238,18 @@
       if (locked) { var lk = document.createElement('span'); lk.className = 'oc-lock'; lk.innerHTML = UI.iconSvg('lock', 16); b.appendChild(lk); }
       b.setAttribute('aria-pressed', id === cur ? 'true' : 'false');
       b.setAttribute('aria-label', outfitName(id) + (locked ? ', ' + needTxt : ''));
-      if (locked) b.setAttribute('aria-disabled', 'true');
+      if (byAd) sub.textContent = t('outfits.adDay');
+      if (locked && !adOk) b.setAttribute('aria-disabled', 'true');
       b.onclick = function () {
-        if (locked) return;
+        if (locked) { if (adOk) { adPick = id; renderOutfits(true); renderAdBar(); } return; }
+        adPick = null; renderAdBar();
         O.select(id);
         renderOutfits(true); cheer();
       };
       grid.appendChild(b);
       drawOutfitCard(cv, id, locked);
     });
+    fitNames(grid);
     drawStage();
     if (keepScroll) sc.scrollTop = keepTop;
     else { // при открытии надетая карточка в зоне видимости
@@ -399,7 +440,7 @@
   }
   function doShare() {
     if (!verified) return;
-    var text = FW.Share.buildText({ title: t('share.custom'), stars: 3, folds: verified.res.folds, url: FW.Share.linkLevel(verified.res.code) });
+    var text = FW.Share.buildText({ title: t('share.custom'), stars: 3, folds: verified.res.folds, url: FW.Share.urlFor('level', verified.res.code) });
     FW.Share.send(text, function (r) { afterShare(r, text); });
   }
   function doSave() {
@@ -460,11 +501,12 @@
 
   function init(handlers) {
     UI = FW.UI; h = handlers || {};
-    UI.registerScreen('Outfits', { parent: 'Menu', show: function () { renderOutfits(false); }, layout: function () { renderOutfits(true); } });
+    UI.registerScreen('Outfits', { parent: 'Menu', show: function () { adPick = null; renderOutfits(false); renderAdBar(); }, layout: function () { renderOutfits(true); } });
     UI.registerScreen('Editor', { parent: 'Menu', show: showEditor, layout: function () { if (model) renderEditor(); }, world: function () { return model ? model.world : 0; } });
     UI.registerScreen('Friend', { parent: 'Menu', show: showFriend, layout: showFriend, world: function () { return friend ? (friend.def.world || 0) : 0; } });
     var back = function () { UI.back(); };
     var osc = $('outfitScroll'); osc.addEventListener('scroll', fadeTop, { passive: true });
+    $('btnOutfitAd').onclick = onOutfitAd;
     $('btnOutfitsBack').onclick = back; $('btnEditorBack').onclick = back; $('btnFriendBack').onclick = back;
     var cv = $('edCanvas');
     cv.addEventListener('pointerdown', onPointerDown);

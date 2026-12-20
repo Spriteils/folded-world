@@ -27,6 +27,8 @@
     daily: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     skip: '<path d="M4 5l8 7-8 7"/><path d="M13 5l8 7-8 7"/>',
+    crown: '<path d="M3 19l-1-11 5.5 4L12 4l4.5 8L22 8l-1 11z"/><path d="M4 22h16"/>',
+    video: '<rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/>',
     flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-6 1-9z"/>',
     trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -261,6 +263,14 @@
     el.btnUndo.className = dim ? 'action-btn dim' : 'action-btn';
   }
 
+  // кнопка подсказки: plain - как всегда (обычный сайт); count - «Подсказка · N»; ad - «+3 за рекламу» со значком видео
+  function setHint(kind, n) {
+    var b = el.btnHint, lbl = b.querySelector('.lbl'), ico = b.querySelector('.ico'), t = FW.I18n.t;
+    if (kind === 'ad') { lbl.removeAttribute('data-i18n'); lbl.innerHTML = '<span class="l1"></span><small class="l2"></small>'; lbl.firstChild.textContent = t('hud.hintAd'); lbl.lastChild.textContent = t('hud.hintAdSub'); ico.innerHTML = iconSvg('hint') + iconSvg('video'); b.setAttribute('aria-label', t('hud.hintAdAria')); }
+    else if (kind === 'count') { lbl.removeAttribute('data-i18n'); lbl.textContent = t('hud.hintN', { n: n }); ico.innerHTML = iconSvg('hint'); b.removeAttribute('aria-label'); }
+    else { lbl.setAttribute('data-i18n', 'hud.hint'); lbl.textContent = t('hud.hint'); ico.innerHTML = iconSvg('hint'); b.removeAttribute('aria-label'); }
+    b.classList.toggle('ad', kind === 'ad');
+  }
   function setTrial(kind) {
     el.trialRow.classList.toggle('hidden', !kind);
     if (kind) el.btnTrialSkip.textContent = FW.I18n.t(kind === 'level' ? 'trial.skipLevel' : 'trial.skipDaily');
@@ -284,6 +294,7 @@
 
   // ---------- оверлеи (пауза, победа) ----------
   var leaveHook = null; // main.js: уход с поля (запись победы, гашение анимаций)
+  function uiState() { try { if (h && h.onUiState) h.onUiState(); } catch (e) { /* ignore */ } } // главный цикл узнаёт, что открыли/закрыли окно или экран
   function showPanel(name) {
     if (name && screen !== null) return; // поверх экрана панели не открываем
     el.panelPause.className = 'panel hidden';
@@ -303,6 +314,7 @@
       el.overlay.className = 'hidden';
     }
     current = name;
+    uiState();
   }
 
   // mode: 'normal' | 'daily' | 'custom' | 'friend' - от него зависят подписи и куда ведёт «в меню»
@@ -327,20 +339,23 @@
     var t = FW.I18n.t, x = d.daily, lines = [];
     el.winDaily.classList.remove('hidden');
     el.winStars.classList.add('hidden'); el.winText.classList.add('hidden');
-    var perfect = x.folds <= x.target && undoneCount(x.rib) === 0 && !x.hints;
-    el.winTitle.removeAttribute('data-i18n'); el.winTitle.textContent = t(perfect ? 'win.perfect' : 'win.solved');
+    var perfect = FW.Share.isPerfect(x);
+    el.winTitle.removeAttribute('data-i18n');
+    if (perfect) { el.winTitle.innerHTML = '<span class="wt-crown" role="img" aria-label="' + t('win.crown') + '">' + iconSvg('crown', 28) + '</span>'; el.winTitle.appendChild(document.createTextNode(t('win.perfect'))); }
+    else el.winTitle.textContent = t('win.solved');
     el.winDailyN.textContent = t('daily.title', { n: x.n });
-    el.winRibbon.innerHTML = ribbonHtml(x.rib, true);
+    el.winRibbon.innerHTML = ribbonHtml(x.rib, perfect ? 'crown' : true);
     el.winLegend.classList.toggle('hidden', !x.legend);
     el.winLegend.innerHTML = x.legend ? '<span class="lg"><span class="ribbon small">' + ribbonHtml('k', false) + '</span>' + t('win.legend.k') + '</span><span class="lg"><span class="ribbon small">' + ribbonHtml('u', false) + '</span>' + t('win.legend.u') + '</span>' : '';
     el.winDailyLine.textContent = FW.Share.statsLine(x);
     var showStreak = !x.other && !x.newcomer && x.streak > 0;
     el.winStreak.classList.toggle('hidden', !showStreak);
     el.winStreak.innerHTML = showStreak ? '<span class="dc-fire">' + iconSvg('flame', 16) + t('win.streakDays', { n: x.streak }) + '</span>' : '';
-    el.winTomorrow.textContent = x.other ? t('daily.otherNote') : t('daily.newTomorrow');
     var hasStreak = false; // «серия не меняется» - только если серия есть
     try { hasStreak = FW.Daily.view(FW.Storage.getDaily(), FW.Daily.todayString()).streak > 0; } catch (e) { hasStreak = false; }
-    el.winTomorrow.classList.toggle('hidden', x.other && (x.newcomer || !hasStreak));
+    // чужая дата: есть серия - «серия не меняется»; серии нет (гость, новичок) - просто «Это загадка за дд.мм»
+    el.winTomorrow.textContent = !x.other ? t('daily.newTomorrow') : (hasStreak && !x.newcomer ? t('daily.otherNote') : t('daily.guestNote', { d: FW.Daily.short(x.date) }));
+    el.winTomorrow.classList.remove('hidden');
     if (x.replay) lines.push(t('daily.firstTry'));
     return lines;
   }
@@ -414,9 +429,10 @@
   function showShareField(text) {
     el.shareText.value = text;
     el.shareModal.className = '';
+    uiState();
     try { el.shareText.focus(); el.shareText.select(); el.shareText.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
   }
-  function hideShareField() { el.shareModal.className = 'hidden'; }
+  function hideShareField() { el.shareModal.className = 'hidden'; uiState(); }
 
   // ---------- экраны ----------
   function screenWorld(name) {
@@ -453,6 +469,7 @@
     else if (name === 'Levels') renderLevels();
     else if (name === 'Settings') { renderSettings(); layoutSettingsArt(); }
     else if (name && HOOKS[name]) HOOKS[name].show();
+    uiState();
   }
 
   function hideScreens() { showScreen(null); }
@@ -474,7 +491,7 @@
     var s = '', i, lim = rib.length > 12 ? 11 : rib.length;
     for (i = 0; i < lim; i++) s += '<i class="' + (rib.charAt(i) === 'u' ? 'u' : 'k') + '"></i>';
     if (rib.length > 12) s += '<b>+' + (rib.length - 11) + '</b>';
-    if (star) s += '<i class="s"></i>';
+    if (star) s += star === 'crown' ? '<i class="s c">' + iconSvg('crown') + '</i>' : '<i class="s"></i>';
     return s;
   }
 
@@ -507,7 +524,7 @@
     el.dailyMark.classList.toggle('hidden', !done);
     el.btnDailyShare.classList.toggle('hidden', !done);
     el.dailyRibbon.classList.toggle('hidden', !(done && res));
-    el.dailyRibbon.innerHTML = done && res ? ribbonHtml(res.rib, true) : '';
+    el.dailyRibbon.innerHTML = done && res ? ribbonHtml(res.rib, FW.Share.isPerfect(res) ? 'crown' : true) : '';
     el.dailyCard.classList.toggle('done', done);
     el.menuBtns.classList.toggle('novice', FW.LevelManager.passedCount() < 4); // новичку «Играть» сверху, загадка спокойнее ниже
     el.btnDaily.setAttribute('aria-label', el.dailyTitle.textContent + ', ' + el.dailySub.textContent + (done ? ', ' + t('daily.done') : ''));
@@ -775,7 +792,7 @@
   FW.UI = {
     init: init, setLevel: setLevel, setTitles: setTitles, registerScreen: registerScreen, showShareField: showShareField, hideShareField: hideShareField,
     drawHero: drawHeroOn, drawHeroFit: drawHeroFit, drawHeroSafe: drawHeroSafe, heroBounds: function (s, o) { return heroSpan(s, curOutfit(o)); }, roadHeroMetrics: roadHeroMetrics, hideToast: hideToast, setLeaveHook: function (fn) { leaveHook = fn; }, drawScene: drawScene, prepCanvas: prepCanvas, iconSvg: iconSvg, renderDaily: renderDaily, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
-    showTip: showTip, setTrial: setTrial, toast: toast, showPause: showPause, showWin: showWin,
+    showTip: showTip, setTrial: setTrial, setHint: setHint, toast: toast, showPause: showPause, showWin: showWin,
     showScreen: showScreen, hideScreens: hideScreens, showLevels: showLevels, back: back, vibrate: vibrate,
     hideOverlay: hideOverlay, isOpen: isOpen, currentPanel: currentPanel, currentScreen: currentScreen,
     applyTheme: applyTheme

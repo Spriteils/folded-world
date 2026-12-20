@@ -3,7 +3,7 @@
 (function (FW) {
   'use strict';
   // для тестов во фрейме: ?savekey=имя даёт отдельную запись, чужие вкладки её не трогают
-  var KEY = (function () { try { var m = /[?&]savekey=([A-Za-z0-9._-]{1,40})/.exec(window.location.search); return m ? 'foldedworld.test.' + m[1] : 'foldedworld.save'; } catch (e) { return 'foldedworld.save'; } })();
+  var KEY = (function () { try { var m = /[?&]savekey=([A-Za-z0-9._-]{1,40})/.exec(window.location.search) || (typeof window.FW_SAVEKEY === 'string' ? [null, window.FW_SAVEKEY] : null); return m && /^[A-Za-z0-9._-]{1,40}$/.test(m[1]) ? 'foldedworld.test.' + m[1] : 'foldedworld.save'; } catch (e) { return 'foldedworld.save'; } })();
   var LEGACY_KEY = 'foldedworld.stars.v1';
   var VERSION = 1;
 
@@ -45,6 +45,8 @@
     if (res) r.res = res;
     return r;
   }
+  // наряд за рекламу: { id, day } - действует до конца дня day
+  function cleanAdOutfit(v) { return v && typeof v === 'object' && OUTFIT_IDS.indexOf(v.id) >= 0 && cleanDay(v.day) ? { id: v.id, day: v.day } : null; }
   function cleanOutfit(v) { return OUTFIT_IDS.indexOf(v) >= 0 ? v : null; }
   function cleanCustom(v) {
     var r = [], seen = {};
@@ -129,7 +131,7 @@
     }
   }
 
-  function blank() { return { v: VERSION, stars: {}, skipped: {}, settings: defaultSettings(), daily: defaultDaily(), outfit: null, custom: [], draft: null }; }
+  function blank() { return { v: VERSION, stars: {}, skipped: {}, settings: defaultSettings(), daily: defaultDaily(), outfit: null, custom: [], draft: null, adOutfit: null }; }
 
   function create(backend, opts) {
     opts = opts || {};
@@ -149,7 +151,7 @@
           }
         }
       }
-      return { v: VERSION, stars: stars, skipped: cleanSkipped(obj.skipped), settings: cleanSettings(obj.settings), daily: cleanDaily(obj.daily), outfit: cleanOutfit(obj.outfit), custom: cleanCustom(obj.custom), draft: cleanDraft(obj.draft) };
+      return { v: VERSION, stars: stars, skipped: cleanSkipped(obj.skipped), settings: cleanSettings(obj.settings), daily: cleanDaily(obj.daily), outfit: cleanOutfit(obj.outfit), custom: cleanCustom(obj.custom), draft: cleanDraft(obj.draft), adOutfit: cleanAdOutfit(obj.adOutfit) };
     }
 
     function migrateLegacy() {
@@ -169,8 +171,11 @@
       } catch (e) { return false; }
     }
 
-    function save() {
-      try { backend.setItem(key, JSON.stringify(data)); return true; } catch (e) { return false; }
+    function save(immediate) {
+      var json;
+      try { json = JSON.stringify(data); backend.setItem(key, json); } catch (e) { return false; }
+      if (opts.cloud) { try { var P = FW.Platform; if (P && typeof P.saved === 'function') P.saved(json, immediate === true); } catch (e2) { /* облако не мешает игре */ } }
+      return true;
     }
 
     function load() {
@@ -255,12 +260,62 @@
       save();
     }
 
+    function getAdOutfit() { return cleanAdOutfit(data.adOutfit); }
+    function setAdOutfit(id, day) { refresh(); data.adOutfit = id ? cleanAdOutfit({ id: id, day: day }) : null; save(); return getAdOutfit(); }
+
+    // Объединение сохранений (локальное + облако). Прогресс не уменьшается: максимум звёзд, объединение пропусков и своих уровней,
+    // загадка дня с более поздним lastDay (лучшие серии - максимум). Мусор из облака отбрасывается чисткой и не мешает.
+    // merge(local, remote): чистая функция, возвращает объединённое сохранение; merge(remote): влить remote в текущие данные и сохранить.
+    function norm(x) {
+      try { return parseSave(typeof x === 'string' ? x : JSON.stringify(x)); } catch (e) { return null; }
+    }
+    function mergeSaves(a, b) {
+      a = norm(a); b = norm(b);
+      if (!a && !b) return blank();
+      if (!a) return b;
+      if (!b) return a;
+      var r = blank(), id, i;
+      for (id in a.stars) r.stars[id] = a.stars[id];
+      for (id in b.stars) r.stars[id] = Math.max(r.stars[id] || 0, b.stars[id]);
+      for (id in a.skipped) if (!r.stars[id]) r.skipped[id] = true;
+      for (id in b.skipped) if (!r.stars[id]) r.skipped[id] = true;
+      r.settings = a.settings;
+      var da = a.daily, db = b.daily, la = da.lastDay || '', lb = db.lastDay || '';
+      var win = lb > la ? db : da, lose = win === da ? db : da; // строки YYYY-MM-DD сравниваются как даты
+      r.daily = cleanDaily(win);
+      r.daily.bestStreak = Math.max(da.bestStreak, db.bestStreak, r.daily.streak);
+      if (!r.daily.res && lose.res && (!r.daily.lastDay || lose.res.day >= r.daily.lastDay)) r.daily.res = lose.res;
+      if (!r.daily.run && lose.run) r.daily.run = lose.run;
+      if (la === lb) { // один и тот же день: лучший результат дня - меньшее число сгибов
+        var fa = da.bestFolds || 0, fb = db.bestFolds || 0;
+        r.daily.bestFolds = fa && fb ? Math.min(fa, fb) : (fa || fb);
+      }
+      r.daily = cleanDaily(r.daily);
+      r.outfit = a.outfit || b.outfit;
+      var seen = {};
+      r.custom = [];
+      a.custom.concat(b.custom).forEach(function (c) { if (!seen[c.code] && r.custom.length < MAX_CUSTOM) { seen[c.code] = true; r.custom.push(c); } });
+      var xa = a.adOutfit, xb = b.adOutfit;
+      r.adOutfit = xa && xb ? (xb.day > xa.day ? xb : xa) : (xa || xb);
+      r.draft = a.draft || b.draft;
+      return r;
+    }
+    function merge(x, y) {
+      if (arguments.length >= 2) return mergeSaves(x, y);
+      refresh();
+      var m = norm(x);
+      if (!m) return false; // мусор: ничего не трогаем
+      data = mergeSaves(data, m);
+      save();
+      return true;
+    }
+
     function getDraft() { return cleanDraft(data.draft); }
     function setDraft(m) { refresh(); data.draft = m ? cleanDraft(m) : null; save(); }
 
     function reset() {
-      data = { v: VERSION, stars: {}, skipped: {}, settings: data.settings, daily: defaultDaily(), outfit: null, custom: data.custom, draft: data.draft };
-      save();
+      data = { v: VERSION, stars: {}, skipped: {}, settings: data.settings, daily: defaultDaily(), outfit: null, custom: data.custom, draft: data.draft, adOutfit: null };
+      save(true);
     }
 
     load();
@@ -268,11 +323,11 @@
       load: load, save: save, getStars: getStars, setBest: setBest, isUnlocked: isUnlocked, isSkipped: isSkipped, setSkipped: setSkipped,
       getSettings: getSettings, setSettings: setSettings, reset: reset, refresh: refresh,
       totalStars: totalStars, getDaily: getDaily, setDaily: setDaily, getOutfit: getOutfit, setOutfit: setOutfit,
-      getDraft: getDraft, setDraft: setDraft, getCustom: getCustom, addCustom: addCustom, removeCustom: removeCustom, MAX_CUSTOM: MAX_CUSTOM
+      getAdOutfit: getAdOutfit, setAdOutfit: setAdOutfit, merge: merge, getDraft: getDraft, setDraft: setDraft, getCustom: getCustom, addCustom: addCustom, removeCustom: removeCustom, MAX_CUSTOM: MAX_CUSTOM
     };
   }
 
-  var inst = create(defaultBackend(), { legacyKey: LEGACY_KEY });
+  var inst = create(defaultBackend(), { legacyKey: LEGACY_KEY, cloud: true });
   inst.create = create;
   inst.onExternalChange = null; // вызывается после обновления из другой вкладки
   try {

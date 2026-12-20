@@ -23,7 +23,32 @@
   var settleAnim = null; // { pos0, cs0, p }: после сгиба доска плавно едет в центр и масштабируется под область
 
   // ---------- вспомогательное ----------
-  function locked() { return A.busy() || UI.isOpen(); }
+  function locked() { return A.busy() || UI.isOpen() || extPaused; }
+  // ---------- площадка (FW.Platform) ----------
+  // Без platform.js или на обычном сайте всё работает как раньше: пустышки, рекламы нет, ссылки обычные.
+  var NOOP = {
+    name: 'web', init: function (cb) { cb(); }, lang: function () { return null; }, startPayload: function () { return ''; }, link: function () { return null; },
+    ready: function () {}, gameplay: function () {}, hasRewarded: function () { return false; }, rewarded: function (cb) { cb(false); },
+    interstitial: function (cb) { cb(); }, onPause: function () {}, onResume: function () {}, saved: function () {}
+  };
+  function plat() { return FW.Platform || NOOP; }
+  function isYandex() { return plat().name === 'yandex'; }
+  // ссылка для текста «Поделиться»: площадка (может быть '' - ссылки нет), иначе обычная web
+  function urlOr(kind, value) { return FW.Share.urlFor(kind, value); }
+  var focused = true, extPaused = false, adBusy = false, hintsLeft = 3, bootPayload = '';
+  var ads = { wins: 0, last: Date.now(), viaLink: false }; // полноэкранная реклама: не чаще раза в 3 победы и в 3 минуты
+  // геймплей идёт, только когда игрок видит поле: нет экрана/окна, не решено, вкладка и окно активны, нет рекламы
+  function syncGameplay() {
+    if (!readySent) return;
+    var on = !!state && !UI.isOpen() && !G.isSolved(state) && !document.hidden && focused && !extPaused;
+    try { plat().gameplay(on); } catch (e) { /* ignore */ }
+  }
+  function setExtPause(on) { extPaused = on; FW.Audio.hold('ext', on); syncGameplay(); }
+  function setFocus(on) { focused = on; FW.Audio.hold('blur', !on); syncGameplay(); }
+  function interstitialOk() {
+    return isYandex() && mode === 'normal' && !meta.trial && !ads.viaLink && levelIndex >= 5 && ads.wins >= 3 && Date.now() - ads.last >= 180000;
+  }
+
 
   // размер клетки для текущей доски (пересчитывается после каждого сгиба)
   function curCs() { return R.fitCs(state.board, cssW, cssH); }
@@ -38,7 +63,8 @@
     canvas.style.height = cssH + 'px';
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    requestRender();
+    // смена размера холста очищает его: рисуем сразу, иначе кадр, показанный до ближайшего rAF, уйдёт на экран пустым
+    if (state && levelDef && ctx) { pending = ++seq; run(seq); } else requestRender();
   }
 
   var needTutLayout = false;
@@ -87,6 +113,7 @@
     UI.setCounter(state.folds, levelDef.target);
     UI.setStars(stars());
     UI.setUndoDim(state.history.length === 0);
+    UI.setHint(hintGated() ? (hintsLeft > 0 ? 'count' : 'ad') : 'plain', hintsLeft);
     var deadNow = derived().dead && state.history.length > 0; // тупик: Отмена светится, пока он не снят
     if (deadNow) setUndoGlow(true); else if (undoGlow) setUndoGlow(false);
     var mech = /^tip\.(pin|portal|key|two)$/.test(levelDef.tip || ''); // подсказки механик живут и после первого сгиба
@@ -146,7 +173,7 @@
     var O = FW.Outfits, before = O.stats();
     if (mode === 'normal') {
       LM.saveStars(levelIndex, stars);
-      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone(); if (meta.trial) d.trial = meta.trial;
+      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone(); if (meta.trial) d.trial = meta.trial; else ads.wins++;
     } else if (mode === 'daily') {
       var D = FW.Daily, today = D.todayString(), dd = FW.Storage.getDaily();
       var x = { n: D.number(meta.date), rib: dRun ? dRun.rib.join('') : '', folds: st.folds, target: levelDef.target, hints: dRun ? dRun.hints : 0,
@@ -236,6 +263,7 @@
       xfade = { img: snap, p: 0 };
       A.tween({ dur: 250, lock: false, update: function (p) { if (xfade) xfade.p = p; }, done: function () { xfade = null; } });
     }
+    hintsLeft = 3; // подсказки на уровень: за каждый заход заново
     FW.Tutorial.start(levelDef, tutApi);
     var tsk = document.getElementById('tutSkip'); if (tsk) tsk.style.display = meta.trial ? 'none' : ''; // в пробном сгибе одна кнопка пропуска: «Сразу к…»
     refreshTitles();
@@ -376,9 +404,9 @@
   // заголовок и ссылка для «Поделиться» по режиму
   function shareInfo() {
     var t = FW.I18n.t, S = FW.Share, d = lastWinInfo || { stars: 3, folds: state.folds };
-    if (mode === 'daily') return { title: t('share.daily', { d: FW.Daily.short(meta.date) }), stars: d.stars, folds: d.folds, url: S.linkDaily() };
-    if (mode === 'custom' || mode === 'friend') return { title: t(mode === 'friend' ? 'mode.friend' : 'share.custom'), stars: d.stars, folds: d.folds, url: meta.code ? S.linkLevel(meta.code) : S.linkBase() };
-    return { title: t('share.level', { n: levelIndex + 1 }), stars: d.stars, folds: d.folds, url: S.linkBase() };
+    if (mode === 'daily') return { title: t('share.daily', { d: FW.Daily.short(meta.date) }), stars: d.stars, folds: d.folds, url: urlOr('daily', meta.date) };
+    if (mode === 'custom' || mode === 'friend') return { title: t(mode === 'friend' ? 'mode.friend' : 'share.custom'), stars: d.stars, folds: d.folds, url: meta.code ? urlOr('level', meta.code) : urlOr('game', '') };
+    return { title: t('share.level', { n: levelIndex + 1 }), stars: d.stars, folds: d.folds, url: urlOr('game', '') };
   }
   function sendShareText(text) {
     FW.Share.send(text, function (r) {
@@ -391,11 +419,11 @@
   function shareDailyStored() {
     var D = FW.Daily, today = D.todayString(), dd = FW.Storage.getDaily();
     if (!dd.res || dd.res.day !== today) return;
-    sendShareText(FW.Share.buildDaily({ n: D.number(today), rib: dd.res.rib, folds: dd.res.folds, target: dd.res.target, hints: dd.res.hints, streak: D.view(dd, today).streak, date: today }));
+    sendShareText(FW.Share.buildDaily({ n: D.number(today), rib: dd.res.rib, folds: dd.res.folds, target: dd.res.target, hints: dd.res.hints, streak: D.view(dd, today).streak, date: today, url: urlOr('daily', today) }));
   }
   function doShare() {
     var x = mode === 'daily' && lastWinInfo ? lastWinInfo.daily : null;
-    if (x) sendShareText(FW.Share.buildDaily({ n: x.n, rib: x.rib, folds: x.folds, target: x.target, hints: x.hints, streak: x.other ? 0 : x.streak, date: x.date }));
+    if (x) sendShareText(FW.Share.buildDaily({ n: x.n, rib: x.rib, folds: x.folds, target: x.target, hints: x.hints, streak: x.other ? 0 : x.streak, date: x.date, url: urlOr('daily', x.date) }));
     else sendShareText(FW.Share.buildText(shareInfo()));
   }
 
@@ -425,9 +453,12 @@
   function handleHash() {
     var hash = '';
     try { hash = window.location.hash || ''; } catch (e) { hash = ''; }
+    if (!hash && bootPayload) { hash = bootPayload; } // ссылка площадки (payload) - как хеш
+    bootPayload = '';
     if (!hash) return;
     var p = FW.Share.parseHash(hash);
     if (!p) { clearHash(); return; }
+    ads.viaLink = true; // пришёл по ссылке: полноэкранной рекламы в этом заходе нет
     var newbie = LM.passedCount() === 0; // нет пройденных уровней: сначала один пробный сгиб (уровень 1)
     if (p.type === "daily") {
       var rd = FW.Daily.resolveDate(p.date, FW.Daily.todayString());
@@ -442,7 +473,7 @@
     }
     if (newbie) startTrial({ kind: 'level', code: p.code }); else { clearHash(); FW.Screens.openFriend(r); }
   }
-  var booting = true;
+  var booting = true, readySent = false;
   function clearHash() {
     try { if (window.location.hash && window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
   }
@@ -635,8 +666,8 @@
   }
 
   // Умная подсказка: решатель считает от ТЕКУЩЕГО состояния (один раз на состояние). Нет решения - говорим об этом и мигаем «Отменой».
-  function showHint() {
-    if (locked()) return;
+  function doHint() { // показывает подсказку; true - подсказка показана (тратится из запаса на площадке с рекламой)
+    if (locked()) return false;
     selected = null;
     var key = FW.Board.serialize(state.board) + '|' + JSON.stringify(state.lines);
     if (!hintCache || hintCache.key !== key) {
@@ -647,19 +678,36 @@
     var r = hintCache.res, mv = null;
     if (r && r.solution && r.solution.length) mv = r.solution[0];
     else if (r && r.tooBig) { // слишком большой поиск: подсказка только с начала
-      if (state.folds > 0) { UI.toast(FW.I18n.t('toast.hintStart')); return; }
+      if (state.folds > 0) { UI.toast(FW.I18n.t('toast.hintStart')); return false; }
       mv = levelDef.hint;
     }
     if (!mv) {
       UI.toast(FW.I18n.t('toast.hintDead'));
       setUndoGlow(state.history.length > 0);
       requestRender();
-      return;
+      return false;
     }
     setUndoGlow(derived().dead && state.history.length > 0);
     if (dRun) { dRun.hints++; dailySave(); }
     hint = { move: mv, start: performance.now(), until: performance.now() + 2400 + 300 };
     requestRender();
+    return true;
+  }
+  // Подсказка с учётом площадки. На обычном сайте - без ограничений и без рекламы. На Яндексе: 3 подсказки на уровень за заход,
+  // дальше «+3 за рекламу»; нет рекламы или ошибка - подсказка всё равно даётся.
+  function hintGated() { return isYandex() && plat().hasRewarded(); }
+  function showHint() {
+    if (locked()) return;
+    if (!hintGated()) { doHint(); return; }
+    if (hintsLeft > 0) { if (doHint()) { hintsLeft--; updateHud(); } return; }
+    if (adBusy) return;
+    adBusy = true;
+    plat().rewarded(function (ok) {
+      adBusy = false;
+      if (ok) hintsLeft = 3;
+      if (!locked() && doHint() && ok) hintsLeft = Math.max(0, hintsLeft - 1);
+      updateHud();
+    });
   }
 
   function openLevels() { UI.showLevels(LM.worldOf(levelIndex)); }
@@ -797,6 +845,7 @@
   }
 
   function onKey(e) {
+    if (extPaused) return;
     var code = e.code, panel = UI.currentPanel();
     if (code === 'Escape') {
       e.preventDefault();
@@ -846,6 +895,15 @@
 
   function init() {
     FW.I18n.init();
+    try { // язык площадки, если игрок сам язык не выбирал
+      var pl = plat().lang();
+      if (!FW.Storage.getSettings().language && (pl === 'ru' || pl === 'en') && pl !== FW.I18n.getLang()) FW.I18n.setLang(pl, false);
+    } catch (e) { /* язык по умолчанию */ }
+    try {
+      plat().onPause(function () { setExtPause(true); });
+      plat().onResume(function () { setExtPause(false); });
+      if (FW.Platform) FW.Platform.onCloudMerged = function () { try { UI.setStars(stars()); var cs = UI.currentScreen(); if (cs === 'Menu' || cs === 'Outfits' || cs === 'Worlds' || cs === 'Levels') UI.showScreen(cs); } catch (e2) { /* ignore */ } };
+    } catch (e3) { /* площадка не мешает игре */ }
     FW.Tutorial.init();
     FW.Audio.init();
     canvas = document.getElementById('board');
@@ -870,6 +928,7 @@
       onProgressReset: function () { UI.setStars(stars()); if (UI.currentScreen() === 'Menu') UI.showScreen('Menu'); },
       onPause: pause,
       onUndo: undo,
+      onUiState: syncGameplay,
       onRestart: restart,
       onHint: showHint,
       onResume: function () { UI.hideOverlay(); },
@@ -877,11 +936,17 @@
       onMenu: openMainMenu,
       onPauseMenu: function () { leaveMode(); },
       onNext: function () {
-        UI.hideOverlay();
-        if (mode === 'custom') { UI.showScreen('Editor'); return; }
-        if (mode === 'normal' && lastWinInfo && lastWinInfo.trial) { leaveTrial(lastWinInfo.trial); return; }
-        if (mode !== 'normal') { openMainMenu(); return; }
-        if (LM.isLast(levelIndex)) openMainMenu(); else loadLevel(levelIndex + 1);
+        function go() {
+          UI.hideOverlay();
+          if (mode === 'custom') { UI.showScreen('Editor'); return; }
+          if (mode === 'normal' && lastWinInfo && lastWinInfo.trial) { leaveTrial(lastWinInfo.trial); return; }
+          if (mode !== 'normal') { openMainMenu(); return; }
+          if (LM.isLast(levelIndex)) openMainMenu(); else loadLevel(levelIndex + 1);
+        }
+        if (adBusy) return;
+        if (!interstitialOk()) { go(); return; }
+        adBusy = true; // полноэкранная реклама только по кнопке «Дальше» после победы; cb вызовется ровно один раз
+        plat().interstitial(function () { adBusy = false; ads.wins = 0; ads.last = Date.now(); go(); });
       },
       onRetry: function () {
         UI.hideOverlay();
@@ -905,17 +970,25 @@
     resize();
     loadLevel(LM.nextPlayable());
     UI.showScreen('Menu');
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushWin(); requestRender(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flushWin(); requestRender(); syncGameplay(); });
+    window.addEventListener('blur', function () { setFocus(false); });
+    window.addEventListener('focus', function () { setFocus(true); });
+    document.addEventListener('contextmenu', function (e) { var tg = e.target; if (!(tg && tg.tagName && /^(INPUT|TEXTAREA)$/.test(tg.tagName))) e.preventDefault(); }); // долгое нажатие и правая кнопка: ни меню, ни выделения
     window.addEventListener('pagehide', flushWin);
     window.addEventListener('hashchange', handleHash);
+    try { bootPayload = plat().startPayload() || ''; } catch (e) { bootPayload = ''; }
     booting = false; // до этого begin() не трогает хеш: его разбирает handleHash
     handleHash();
     A.onStart = requestRender;
     resize();
     requestRender();
+    try { plat().ready(); } catch (e) { /* ignore */ } // игрок уже может играть: единственное место; gameplay до него не шлём
+    readySent = true; syncGameplay();
+    FW.debug = debugApi;
+    if (window.FWL) window.FWL.done(); // экран загрузки убирается из DOM
   }
 
-  FW.debug = {
+  var debugApi = {
     getState: function () {
       return {
         levelIndex: levelIndex, level: levelDef.id, target: levelDef.target, folds: state.folds,
@@ -950,14 +1023,25 @@
       requestRender();
     },
     resetProgress: function () { FW.Storage.reset(); UI.setStars(stars()); requestRender(); },
-    startDaily: function (dateStr) { return startDaily(dateStr); },
+    startDaily: function (dateStr, opts) { return startDaily(dateStr, opts); },
     openEditor: function () { UI.showScreen('Editor'); },
     playCode: function (code) { var r = levelFromCode(code); if (!r.ok) return r.reason; startFriend(r.level, code); return 'ok'; },
     handleHash: handleHash,
     flushWin: flushWin,
+    ext: function () { return { extPaused: extPaused, focused: focused, hintsLeft: hintsLeft, adBusy: adBusy, ads: ads }; },
     setSpeed: A.setSpeed
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  // FW.debug (боты и тесты) появляется только когда игра полностью запущена: меню/поле готово, экран загрузки снят
+  // Запуск: ждём таблицу стилей (она грузится без блокировки первой отрисовки), затем площадка, затем игра.
+  function whenCss(fn) {
+    var link = document.getElementById('fwCss'), done = false;
+    function go() { if (done) return; if (window.FWL && window.FWL.err) return; done = true; fn(); } // свой файл не пришёл: игра не стартует, остаётся «Повторить»
+    if (!link || link.media === 'all' || link.media === '' || (link.sheet && link.media !== 'print')) { go(); return; }
+    // ждём стили сколько нужно (media=print грузится с низким приоритетом); зависание (20 с без нового файла) и ошибку файла отслеживает экран загрузки
+    link.addEventListener('load', go);
+  }
+  function boot() { whenCss(function () { plat().init(init); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })(window.FW = window.FW || {});

@@ -15,17 +15,31 @@
   function linkBase() { return BASE; }
   function linkDaily(date) { return BASE + (date ? '#daily=' + date : '#daily'); }
   function linkLevel(code) { return BASE + '#level=' + encodeURIComponent(code); }
+  // ссылка для текста: площадка может дать свою (на Яндексе - ссылка на игру там; '' - ссылки нет); на обычном сайте link() даёт null - тогда web-ссылка
+  function urlFor(kind, value) {
+    var l = null;
+    try { var P = FW.Platform; l = P && typeof P.link === 'function' ? P.link(kind, value) : null; } catch (e) { l = null; }
+    if (l != null) return l;
+    return kind === 'daily' ? linkDaily(value) : kind === 'level' ? linkLevel(value) : linkBase();
+  }
 
   // info: { title, stars, folds, url }; в тексте нет ходов и линий - только название, звёзды, число сгибов и ссылка
+  // последняя строка со ссылкой: url не задан - обычная; '' (площадка не умеет строить ссылку) - строки нет совсем
+  function tail(url, dflt) { var u = url == null ? dflt : url; return u ? '\n' + u : ''; }
   function buildText(info) {
     var t = FW.I18n.t;
     return t('share.head', { title: String(info.title || '') }) + '\n' +
-      starsText(info.stars) + ' ' + t('share.folds', { n: info.folds | 0 }) + '\n' + (info.url || BASE);
+      starsText(info.stars) + ' ' + t('share.folds', { n: info.folds | 0 }) + tail(info.url, BASE);
   }
 
   // Текст загадки дня (без подсказок решения): №, лента, сгибы/цель, подсказки, серия, ссылка
-  var EM = { fox: '\uD83E\uDD8A', kept: '\uD83D\uDFE9', undone: '\uD83D\uDFE8', star: '\u2B50', fire: '\uD83D\uDD25' };
+  var EM = { fox: '\uD83E\uDD8A', kept: '\uD83D\uDFE9', undone: '\uD83D\uDFE8', star: '\u2B50', crown: '\uD83D\uDC51', fire: '\uD83D\uDD25' };
   // «4 сгиба, 1 отмена» / «4 сгиба, без отмен»; подсказки - только если были. Отмена = квадрат undone в ленте
+  // идеально: сгибов не больше цели, без отмен и подсказок
+  function isPerfect(info) {
+    var rib = String(info.rib || '');
+    return (info.folds | 0) <= (info.target | 0) && rib.indexOf('u') < 0 && !(info.hints | 0);
+  }
   function statsLine(info) {
     var t = FW.I18n.t, rib = String(info.rib || ''), u = 0, i, hints = info.hints | 0;
     for (i = 0; i < rib.length; i++) if (rib.charAt(i) === 'u') u++;
@@ -39,7 +53,7 @@
     if (rib.length > 12) sq += '+' + (rib.length - 11);
     var l3 = statsLine(info);
     if ((info.streak | 0) >= 2) l3 += ' \u00B7 ' + EM.fire + (info.streak | 0);
-    return t('share.dailyHead', { n: info.n | 0 }) + '\n' + EM.fox + sq + EM.star + '\n' + l3 + '\n' + t('share.ask') + '\n' + (info.url || linkDaily(info.date));
+    return t('share.dailyHead', { n: info.n | 0 }) + '\n' + EM.fox + sq + (isPerfect(info) ? EM.crown : EM.star) + '\n' + l3 + '\n' + t('share.ask') + tail(info.url, linkDaily(info.date));
   }
 
   // разбор хеша адреса: { type: 'daily' } | { type: 'level', code } | null
@@ -91,6 +105,6 @@
 
   FW.Share = {
     BASE: BASE, starsText: starsText, linkBase: linkBase, linkDaily: linkDaily, linkLevel: linkLevel,
-    buildText: buildText, buildDaily: buildDaily, statsLine: statsLine, parseHash: parseHash, send: send
+    buildText: buildText, urlFor: urlFor, buildDaily: buildDaily, statsLine: statsLine, isPerfect: isPerfect, parseHash: parseHash, send: send
   };
 })(window.FW = window.FW || {});

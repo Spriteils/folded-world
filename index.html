@@ -4,9 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Folded World</title>
-<meta name="claude:search" content="Folded World — головоломка, в которой игрок складывает бумажную карту по линиям сгиба, чтобы соединить дорожки и провести героя от старта к звезде. 60 уровней в восьми мирах: от зелёного острова до старого замка и города фонарей. Булавки, порталы, мосты, ключи и двери, два героя, уровень дня с серией, наряды героя, редактор уровней и ссылки для друзей, мягкая бумажная графика, умные подсказки и звёзды за прохождение.">
+<meta name="claude:search" content="Folded World — головоломка, в которой игрок складывает бумажную карту по линиям сгиба, чтобы соединить дорожки и провести героя от старта к звезде. 100 уровней в 12 мирах: от зелёного острова до старого замка и города фонарей. Булавки, порталы, мосты, ключи и двери, два героя, загадка дня с серией, наряды героя, редактор уровней и ссылки для друзей, мягкая бумажная графика, умные подсказки и звёзды за прохождение.">
 <link rel="artifact-thumbnail" href="assets/icons/icon-512.png">
-<link rel="stylesheet" href="styles/main.css">
+<style id="fwLoadCss">
+#fwLoad { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(#c9e8a8, #8cc78a); font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; color: #3b5a1a; }
+#fwLoad svg { width: 120px; height: 120px; animation: fwBob 1.1s ease-in-out infinite; }
+#fwLoad .fwT { margin: 10px 0 18px; font-size: 30px; font-weight: bold; letter-spacing: 1px; color: #2f6b2a; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+#fwLoad .fwBar { width: min(240px, 70vw); height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.55); overflow: hidden; border: 2px solid #fff; }
+#fwLoad .fwBar i { display: block; height: 100%; width: 4%; background: #ff9a1f; border-radius: 6px; transition: width 0.2s ease-out; }
+#fwLoad .fwErr { display: none; flex-direction: column; align-items: center; gap: 12px; font-size: 18px; font-weight: bold; text-align: center; padding: 0 20px; }
+#fwLoad .fwHint { font-size: 15px; font-weight: normal; opacity: 0.85; margin-top: -6px; }
+#fwLoad .fwErr button { font: inherit; font-size: 20px; padding: 10px 28px; border-radius: 16px; border: 0; background: #ffae22; color: #3b2a14; box-shadow: 0 4px 0 #c77a00; cursor: pointer; }
+#fwLoad.bad .fwBar { display: none; } #fwLoad.bad .fwErr { display: flex; } #fwLoad.bad svg { animation: none; }
+#fwLoad.out { opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+@keyframes fwBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (max-height: 340px) { #fwLoad svg { width: 70px; height: 70px; } #fwLoad .fwT { margin: 4px 0 8px; font-size: 22px; } }
+</style>
+<script>
+  // экран загрузки: считает загруженные файлы, показывает «Повторить» при ошибке или остановке на 20 с; FWL.done() убирает его из DOM
+  (function () {
+    var L = window.FWL = { n: 0, total: 0, finished: false, last: Date.now(), timer: null };
+    var ru = /^(ru|be|kk|uk)/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    function node() { return document.getElementById('fwLoad'); }
+    function bar() { var n = node(), i = n && n.getElementsByTagName('i')[0]; if (i && L.total) i.style.width = Math.max(4, Math.round(100 * L.n / L.total)) + '%'; }
+    L.text = ru ? { load: 'Загрузка…', bad: 'Не удалось загрузить', hint: 'Проверь интернет и нажми ещё раз', retry: 'Повторить' } : { load: 'Loading…', bad: 'Could not load', hint: 'Check your connection and try again', retry: 'Retry' };
+    L.ok = function () {
+      L.n++; L.last = Date.now(); bar();
+      var n = node(); if (n && L.soft && !L.err) { n.className = ''; L.soft = false; } // файл всё же пришёл после «зависания»: снова полоса
+    };
+    L.fail = function (what) {
+      if (L.finished) return;
+      var n = node(); if (!n) return;
+      if (what === 'timeout') L.soft = true; else L.err = String(what || 'file'); // err: свой файл отдал ошибку, игра не стартует
+      n.className = 'bad'; n.setAttribute('data-bad', String(what || ''));
+      var m = n.querySelector('.fwMsg'); if (m) m.textContent = L.text.bad;
+      var h = n.querySelector('.fwHint'); if (h) h.textContent = L.text.hint;
+    };
+    L.done = function () {
+      if (L.finished) return;
+      L.finished = true;
+      if (L.timer) { clearInterval(L.timer); L.timer = null; }
+      var n = node(); if (!n) return;
+      n.className = 'out';
+      var rm = function () { if (n.parentNode) n.parentNode.removeChild(n); var s = document.getElementById('fwLoadCss'); if (s && s.parentNode) s.parentNode.removeChild(s); };
+      n.addEventListener('transitionend', rm); setTimeout(rm, 400);
+    };
+    L.retry = function () { location.reload(); };
+    L.timer = setInterval(function () { if (!L.finished && Date.now() - L.last > 20000) L.fail('timeout'); }, 1000);
+    window.addEventListener('error', function (e) { // ошибка в любом нашем файле до готовности - не оставляем вечную полосу
+      var f = (e.target && e.target.src) || e.filename || '';
+      // только свои файлы (src/ и styles/): недоступный внешний /sdk.js ошибки загрузки не вызывает
+      if (!L.finished && /(^|\/)(src|styles)\/[^\/?]+\.(js|css)(\?|$)/.test(f)) L.fail(f.split('/').pop());
+    }, true);
+  })();
+</script>
+<link id="fwCss" rel="stylesheet" href="styles/main.css" media="print" onload="this.media='all';FWL.ok()" onerror="FWL.fail('main.css')">
+<noscript><link rel="stylesheet" href="styles/main.css"></noscript>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#8cc78a">
 <meta property="og:type" content="website">
@@ -27,6 +81,25 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 </head>
 <body>
+<div id="fwLoad" data-total="26" role="status">
+  <svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="fwh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc27a"/><stop offset=".45" stop-color="#ff9a3c"/><stop offset="1" stop-color="#e07a22"/></radialGradient><radialGradient id="fwb"><stop offset="0" stop-color="#ff8c6e" stop-opacity=".4"/><stop offset="1" stop-color="#ff8c6e" stop-opacity="0"/></radialGradient><path id="fwe" d="M92 60.5L89.2 29.2Q87.9 21.7 81.8 29.2L60 40.8Z"/><clipPath id="fwc"><use href="#fwe"/></clipPath><path id="fwt" d="M81.1 100.6C94 106 113 101.3 116.4 82.9C119.2 68.6 111.7 58.4 104.2 59.8C105.6 67.3 100.8 74.1 93.3 80.9Z"/><clipPath id="fwk"><use href="#fwt"/></clipPath></defs>
+  <use href="#fwt" fill="#f0902f"/><circle cx="111" cy="59.8" r="21" fill="#fffaf0" clip-path="url(#fwk)"/><use href="#fwt" fill="none" stroke="#b4561b" stroke-width="2.7" stroke-linejoin="round"/>
+  <ellipse cx="45.7" cy="103.3" rx="10.2" ry="7.1" fill="#b8631f"/><ellipse cx="74.3" cy="103.3" rx="10.2" ry="7.1" fill="#b8631f"/>
+  <g id="fwE"><use href="#fwe" fill="#ff9a3c"/><path d="M95.7 36Q86.5 31.1 73.6 29.2V19H95.7Z" fill="#5e2c0e" clip-path="url(#fwc)"/><use href="#fwe" fill="none" stroke="#b4561b" stroke-width="2.7" stroke-linejoin="round"/><path d="M86.5 49.6L85.2 35.3Q84.5 32.3 81.8 35.3L72 43Z" fill="#ffb8a0"/></g>
+  <use href="#fwE" transform="translate(120 0) scale(-1 1)"/>
+  <circle cx="60" cy="70" r="34" fill="url(#fwh)" stroke="#b4561b" stroke-width="2.7"/>
+  <path d="M54.6 37.4Q55.9 28.6 62 25.8Q61.4 31.2 66.1 36.7Z" fill="#ff9a3c" stroke="#b4561b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M60 69.3C62.7 72.7 64.8 74.1 70.2 73.4C75.6 72.7 81 72.7 84.5 74.8C87.9 76.8 87.9 81.6 86.5 84.3C84 91.1 77 96 70.2 97.9C64.8 99.2 61.4 99.2 60 99.2C58.6 99.2 55.2 99.2 49.8 97.9C43 96 36 91.1 33.5 84.3C32.1 81.6 32.1 76.8 35.5 74.8C39 72.7 44.4 72.7 49.8 73.4C55.2 74.1 57.3 72.7 60 69.3Z" fill="#ffebd0"/>
+  <circle cx="41.6" cy="81.6" r="8" fill="url(#fwb)"/><circle cx="78.4" cy="81.6" r="8" fill="url(#fwb)"/>
+  <ellipse cx="47.1" cy="65.2" rx="5.8" ry="7.8" fill="#2b1b0e"/><ellipse cx="72.9" cy="65.2" rx="5.8" ry="7.8" fill="#2b1b0e"/>
+  <circle cx="45" cy="62.5" r="2.2" fill="#fff"/><circle cx="70.9" cy="62.5" r="2.2" fill="#fff"/><circle cx="48.7" cy="67.6" r="1.1" fill="#fff"/><circle cx="74.6" cy="67.6" r="1.1" fill="#fff"/>
+  <circle cx="47.1" cy="54.4" r="1.2" fill="#ffe2b0"/><circle cx="72.9" cy="54.4" r="1.2" fill="#ffe2b0"/>
+  <ellipse cx="60" cy="74.1" rx="4.1" ry="2.9" fill="#4a2410"/><path d="M65.2 81.1A6.8 6.8 0 0 1 54.8 81.1" fill="none" stroke="#2b1b0e" stroke-width="2.9" stroke-linecap="round"/></svg>
+  <div class="fwT">Folded World</div>
+  <div class="fwBar"><i></i></div>
+  <div class="fwErr"><span class="fwMsg"></span><span class="fwHint"></span><button type="button" onclick="FWL.retry()"></button></div>
+</div>
+<script>(function () { var n = document.getElementById('fwLoad'); n.querySelector('button').textContent = FWL.text.retry; FWL.total = (+n.getAttribute('data-total') || 0) + 1; /* +1: таблица стилей */ })();</script>
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
 <div id="app">
   <header id="topbar">
@@ -187,6 +260,7 @@
       <p id="outfitStars" class="center-note"></p>
     </div>
     <div id="outfitScroll"><div id="outfitGrid"></div></div>
+    <div id="outfitAd" class="hidden"><button id="btnOutfitAd" class="big-btn primary" type="button"><span class="ico" data-icon="video"></span><span id="outfitAdLbl"></span></button><p id="outfitAdNote" class="center-note small"></p></div>
     <p id="outfitHint" class="center-note small" data-i18n="outfits.hint"></p>
   </div>
 </section>
@@ -256,30 +330,31 @@
   </div>
 </div>
 
-<script charset="utf-8" src="src/board.js"></script>
-<script charset="utf-8" src="src/folding.js"></script>
-<script charset="utf-8" src="src/pathfinding.js"></script>
-<script charset="utf-8" src="src/game.js"></script>
-<script charset="utf-8" src="src/solver.js"></script>
-<script charset="utf-8" src="src/codec.js"></script>
-<script charset="utf-8" src="src/levels.js"></script>
-<script charset="utf-8" src="src/dailyPool.js"></script>
-<script charset="utf-8" src="src/storage.js"></script>
-<script charset="utf-8" src="src/i18n.js"></script>
-<script charset="utf-8" src="src/levelManager.js"></script>
-<script charset="utf-8" src="src/daily.js"></script>
-<script charset="utf-8" src="src/outfits.js"></script>
-<script charset="utf-8" src="src/share.js"></script>
-<script charset="utf-8" src="src/editor.js"></script>
-<script charset="utf-8" src="src/themes.js"></script>
-<script charset="utf-8" src="src/scenery.js"></script>
-<script charset="utf-8" src="src/audio.js"></script>
-<script charset="utf-8" src="src/animations.js"></script>
-<script charset="utf-8" src="src/renderer.js"></script>
-<script charset="utf-8" src="src/ui.js"></script>
-<script charset="utf-8" src="src/tutorial.js"></script>
-<script charset="utf-8" src="src/screens.js"></script>
-<script charset="utf-8" src="src/main.js"></script>
-<script charset="utf-8" src="src/pwa.js"></script>
+<script charset="utf-8" src="src/board.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/folding.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/pathfinding.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/game.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/solver.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/codec.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/levels.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/dailyPool.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/storage.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/platform.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/i18n.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/levelManager.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/daily.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/outfits.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/share.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/editor.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/themes.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/scenery.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/audio.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/animations.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/renderer.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/ui.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/tutorial.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/screens.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/main.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
+<script charset="utf-8" src="src/pwa.js" onload="FWL.ok()" onerror="FWL.fail(this.src)"></script>
 </body>
 </html>

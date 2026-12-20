@@ -705,3 +705,42 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 #trialRow.hidden { display: none; }
 .dc-outfit { width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; }
 body.win-open #trialRow { display: none; }
+
+/* версия 13: корона за идеальный результат, кнопка подсказки с рекламой, экран наряда за рекламу */
+/* корона в ленте - тот же рисунок с контуром, что у заголовка окна победы; пропорции 1:1, чуть выше квадратиков */
+.ribbon i.s.c { clip-path: none; background: none; box-shadow: none; border-radius: 0; width: 16px; height: 16px; margin-left: 3px; display: inline-flex; }
+.ribbon i.s.c svg { width: 100%; height: 100%; fill: #ffbe1a; stroke: #b07400; stroke-width: 2.2; overflow: visible; }
+.ribbon.small i.s.c { width: 16px; height: 16px; }
+.ribbon.big i.s.c { width: 32px; height: 32px; margin-left: 4px; }
+@media (max-width: 380px) { .ribbon.big i.s.c { width: 28px; height: 28px; } }
+.wt-crown { display: inline-flex; vertical-align: -5px; margin-right: 6px; }
+.wt-crown .svgi { fill: #ffbe1a; stroke: #b07400; width: 28px; height: 28px; }
+#btnHint.ad .svgi { fill: none; }
+#btnHint .lbl { white-space: nowrap; }
+#outfitAd { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0; }
+#outfitAd.hidden { display: none; }
+#outfitAd .big-btn { width: auto; min-height: 48px; padding: 0 18px; }
+#outfitAd .big-btn .svgi { width: 22px; height: 22px; }
+
+/* модерация площадок: нет меню долгого нажатия, нет выделения (кроме полей ввода), нет прокрутки страницы и pull-to-refresh */
+html, body { -webkit-touch-callout: none; touch-action: manipulation; overscroll-behavior: none; }
+body { position: fixed; left: 0; top: 0; right: 0; bottom: 0; width: 100%; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg, canvas { -webkit-user-drag: none; user-drag: none; }
+
+/* версия 13: длинные подписи не обрезаются на узких экранах */
+@media (max-width: 340px) { #panelWin .btn-row .big-btn { font-size: 12px; padding-left: 2px; padding-right: 2px; } }
+.oc-name.fit2 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; text-align: center; }
+.outfit-card.pick { border-color: var(--orangeEdge); background: #ffe7a8; box-shadow: 0 0 0 3px rgba(255, 154, 31, 0.55), 0 3px 0 #b3a27c; }
+/* кнопка подсказки за рекламу: две строки, два значка (подсказка и видео); высота как у соседних */
+#btnHint.ad { gap: 0; }
+#btnHint.ad .ico { display: flex; gap: 4px; align-items: center; justify-content: center; }
+#btnHint.ad .lbl { display: flex; flex-direction: column; align-items: center; line-height: 1.05; white-space: normal; }
+#btnHint.ad .lbl .l1 { white-space: nowrap; }
+#btnHint.ad .lbl small { font-size: 10px; font-weight: bold; opacity: 0.85; white-space: nowrap; }
+#btnHint.ad .svgi { width: 18px; height: 18px; fill: none; }
+#btnHint.ad { padding-left: 2px; padding-right: 2px; }
+#btnHint.ad .lbl { overflow: visible; max-width: none; }
+#btnHint.ad .lbl .l1 { font-size: 12px; }
+@media (max-width: 360px) { #btnHint.ad .lbl .l1 { font-size: 11px; } #btnHint.ad .lbl small { font-size: 9.5px; } }
+@media (max-width: 360px) { #btnOutfitAd { font-size: 16px; padding-left: 8px; padding-right: 8px; } #btnOutfitAd span:last-child { white-space: nowrap; } }

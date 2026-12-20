@@ -1,14 +1,14 @@
 // Service worker: офлайн-игра. Предзагрузка всего, что грузит index.html (tests/ не кэшируется).
 // При изменении файлов игры увеличь CACHE_VERSION. Пути относительные (работает из подпапки).
 'use strict';
-var CACHE_VERSION = 'fw-v14';
+var CACHE_VERSION = 'fw-v15';
 var PRECACHE = [
   './',
   'index.html',
   'manifest.webmanifest',
   'styles/main.css',
   'src/board.js', 'src/folding.js', 'src/pathfinding.js', 'src/game.js', 'src/solver.js', 'src/codec.js', 'src/levels.js', 'src/dailyPool.js',
-  'src/storage.js', 'src/i18n.js', 'src/levelManager.js', 'src/daily.js', 'src/outfits.js', 'src/share.js', 'src/editor.js', 'src/themes.js', 'src/scenery.js', 'src/audio.js', 'src/animations.js',
+  'src/storage.js', 'src/platform.js', 'src/i18n.js', 'src/levelManager.js', 'src/daily.js', 'src/outfits.js', 'src/share.js', 'src/editor.js', 'src/themes.js', 'src/scenery.js', 'src/audio.js', 'src/animations.js',
   'src/renderer.js', 'src/ui.js', 'src/tutorial.js', 'src/screens.js', 'src/main.js', 'src/pwa.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',
   'assets/icons/apple-touch-icon.png', 'assets/icons/favicon-32.png'

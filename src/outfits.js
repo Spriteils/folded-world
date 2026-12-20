@@ -36,20 +36,38 @@
     return { stars: S.totalStars(), streak: S.getDaily().bestStreak };
   }
 
-  // выбранный наряд, если он открыт; иначе null
+  // наряд, надетый за рекламу до конца дня (только площадка с рекламой): id или null; истёкший тихо снимается
+  function adToday() {
+    var S = FW.Storage, a = S.getAdOutfit && S.getAdOutfit();
+    if (!a) return null;
+    var today = FW.Daily ? FW.Daily.todayString() : null;
+    if (a.day === today) return a.id;
+    if (a.day < today) { try { S.setAdOutfit(null); } catch (e) { /* ignore */ } } // истёк
+    return null;
+  }
+  function wearable(id) { return !!id && (isUnlocked(id, stats()) || adToday() === id); }
+
+  // выбранный наряд, если его можно носить (открыт или взят за рекламу на сегодня); иначе null
   function current() {
     var id = FW.Storage.getOutfit();
-    return id && isUnlocked(id, stats()) ? id : null;
+    return id && wearable(id) ? id : null;
   }
 
   function select(id) {
-    if (id !== null && !isUnlocked(id, stats())) return false;
+    if (id !== null && !wearable(id)) return false;
+    FW.Storage.setOutfit(id);
+    return true;
+  }
+  // наряд за рекламу: надеть закрытый наряд до конца сегодняшнего дня
+  function wearToday(id) {
+    if (!find(id) || !FW.Daily) return false;
+    FW.Storage.setAdOutfit(id, FW.Daily.todayString());
     FW.Storage.setOutfit(id);
     return true;
   }
 
   FW.Outfits = {
     LIST: LIST, ids: LIST.map(function (o) { return o.id; }), isUnlocked: isUnlocked, unlockedIds: unlockedIds, need: need,
-    newly: newly, stats: stats, current: current, select: select
+    newly: newly, stats: stats, current: current, select: select, adToday: adToday, wearable: wearable, wearToday: wearToday
   };
 })(window.FW = window.FW || {});

@@ -44,7 +44,8 @@
     // вызывается по первому жесту пользователя (политика автозапуска)
     function unlock() {
       if (!ensureCtx()) return false;
-      safe(function () { if (ctx.state === 'suspended') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } });
+      safe(function () { if (ctx.state === 'suspended' && !held()) { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } });
+      if (held()) applyHold();
       syncMusic();
       return true;
     }
@@ -226,13 +227,22 @@
     function refresh() { syncMusic(); }
 
     // ---------- жизненный цикл ----------
-    function onVisibility() {
-      if (!ctx || !doc) return;
+    // молчим, пока вкладка скрыта, окно без фокуса (blur) или идёт реклама/пауза платформы: причины складываются
+    var holds = {};
+    function held() {
+      if (doc && doc.hidden) return true;
+      for (var k in holds) if (holds[k]) return true;
+      return false;
+    }
+    function applyHold() {
+      if (!ctx) return;
       safe(function () {
-        var p = doc.hidden ? ctx.suspend() : ctx.resume();
+        var h = held(), p = h ? ctx.suspend() : ctx.resume();
         if (p && p.catch) p.catch(function () {});
       });
     }
+    function hold(reason, on) { holds[reason] = !!on; applyHold(); }
+    function onVisibility() { applyHold(); }
 
     function init() {
       if (!doc || !doc.addEventListener) return;
@@ -249,7 +259,7 @@
     }
 
     return {
-      create: create, init: init, unlock: unlock, refresh: refresh, setWorld: setWorld,
+      create: create, init: init, hold: hold, isHeld: held, unlock: unlock, refresh: refresh, setWorld: setWorld,
       fold: fold, click: click, step: step, invalid: invalid, portal: portal, win: win, star: star,
       composeMusic: composeMusic,
       stats: function () { return { state: ctx ? ctx.state : 'none', world: curWorld, want: wantWorld, nodes: nodesCreated, cached: Object.keys(cache).length, failed: failed }; }
