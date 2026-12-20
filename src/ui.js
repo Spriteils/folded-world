@@ -26,6 +26,8 @@
     editor: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
     daily: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    skip: '<path d="M4 5l8 7-8 7"/><path d="M13 5l8 7-8 7"/>',
+    flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-6 1-9z"/>',
     trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
@@ -125,7 +127,7 @@
     h = handlers;
     var ids = ['btnBack', 'btnPause', 'btnUndo', 'btnRestart', 'btnHint', 'worldName', 'levelName', 'stars', 'starsBox', 'starsCap',
       'tip', 'toast', 'counter', 'overlay', 'panelPause', 'panelWin', 'btnResume',
-      'btnPauseRestart', 'btnPauseMenu', 'btnPauseMenuLbl', 'btnPauseMenuIco', 'btnShare', 'btnNextIco', 'btnWinMenuLbl', 'btnDaily', 'dailySub', 'dailyMark', 'btnOutfits', 'btnEditor', 'shareModal', 'shareText', 'btnShareClose', 'winStars', 'winText', 'winMsg', 'btnNext', 'btnNextLbl', 'btnRetry', 'btnWinMenu', 'winHero',
+      'btnPauseRestart', 'btnPauseMenu', 'btnPauseMenuLbl', 'btnPauseMenuIco', 'btnShare', 'btnNextIco', 'btnWinMenuLbl', 'btnDaily', 'dailySub', 'dailyMark', 'dailyCard', 'dailyTitle', 'dailyRibbon', 'btnDailyShare', 'winDaily', 'winDailyN', 'winLegend', 'winStreak', 'trialRow', 'btnTrialSkip', 'winTitle', 'winDailyLine', 'winTomorrow', 'winRibbon', 'btnWinToday', 'btnWinStart', 'btnPauseSkip', 'menuBtns', 'btnOutfits', 'btnEditor', 'shareModal', 'shareText', 'btnShareClose', 'winStars', 'winText', 'winMsg', 'btnNext', 'btnNextLbl', 'btnRetry', 'btnWinMenu', 'winHero',
       'screenMenu', 'screenWorlds', 'screenLevels', 'screenSettings', 'btnPlay', 'btnWorlds', 'btnSettings', 'playSub',
       'menuWrap', 'menuIslandBox', 'menuIsland', 'menuHero', 'worldSwitch',
       'btnWorldsBack', 'worldList', 'btnLevelsBack', 'btnWorldPrev', 'btnWorldNext', 'worldSwitchName',
@@ -147,6 +149,11 @@
     el.btnShare.onclick = h.onShare;
     el.btnShareClose.onclick = hideShareField;
     el.btnDaily.onclick = h.onDaily;
+    el.btnDailyShare.onclick = h.onDailyShare;
+    el.btnWinToday.onclick = h.onWinToday;
+    el.btnWinStart.onclick = h.onWinStart;
+    el.btnTrialSkip.onclick = h.onTrialSkip;
+    el.btnPauseSkip.onclick = h.onSkip;
     el.btnOutfits.onclick = function () { showScreen('Outfits'); };
     el.btnEditor.onclick = function () { showScreen('Editor'); };
     el.btnRetry.onclick = h.onRetry;
@@ -254,6 +261,10 @@
     el.btnUndo.className = dim ? 'action-btn dim' : 'action-btn';
   }
 
+  function setTrial(kind) {
+    el.trialRow.classList.toggle('hidden', !kind);
+    if (kind) el.btnTrialSkip.textContent = FW.I18n.t(kind === 'level' ? 'trial.skipLevel' : 'trial.skipDaily');
+  }
   function showTip(text) {
     if (text) { el.tip.textContent = text; el.tip.className = ''; }
     else { el.tip.textContent = ''; el.tip.className = 'hidden'; }
@@ -295,7 +306,8 @@
   }
 
   // mode: 'normal' | 'daily' | 'custom' | 'friend' - от него зависят подписи и куда ведёт «в меню»
-  function showPause(mode) {
+  function showPause(mode, canSkip) {
+    el.btnPauseSkip.classList.toggle('hidden', !canSkip);
     var toEditor = mode === 'custom';
     el.btnPauseMenuLbl.textContent = FW.I18n.t(toEditor ? 'pause.toEditor' : 'pause.menu');
     el.btnPauseMenuIco.innerHTML = iconSvg(toEditor ? 'editor' : 'menu');
@@ -309,23 +321,69 @@
 
   // d: { stars, folds, target, mode, last, allDone, outfits: [названия], streak, dailyDone }
   var lastWin = null, winMode = 'normal', pauseMode = 'normal';
+  // окно победы загадки дня: «Идеально!»/«Решено!», номер, лента крупно, итог словами, серия словами; d.daily = { n, rib, folds, target, hints, streak, date, other, replay, newcomer, legend }
+  function undoneCount(rib) { var u = 0, i; rib = String(rib || ''); for (i = 0; i < rib.length; i++) if (rib.charAt(i) === 'u') u++; return u; }
+  function fillDailyWin(d) {
+    var t = FW.I18n.t, x = d.daily, lines = [];
+    el.winDaily.classList.remove('hidden');
+    el.winStars.classList.add('hidden'); el.winText.classList.add('hidden');
+    var perfect = x.folds <= x.target && undoneCount(x.rib) === 0 && !x.hints;
+    el.winTitle.removeAttribute('data-i18n'); el.winTitle.textContent = t(perfect ? 'win.perfect' : 'win.solved');
+    el.winDailyN.textContent = t('daily.title', { n: x.n });
+    el.winRibbon.innerHTML = ribbonHtml(x.rib, true);
+    el.winLegend.classList.toggle('hidden', !x.legend);
+    el.winLegend.innerHTML = x.legend ? '<span class="lg"><span class="ribbon small">' + ribbonHtml('k', false) + '</span>' + t('win.legend.k') + '</span><span class="lg"><span class="ribbon small">' + ribbonHtml('u', false) + '</span>' + t('win.legend.u') + '</span>' : '';
+    el.winDailyLine.textContent = FW.Share.statsLine(x);
+    var showStreak = !x.other && !x.newcomer && x.streak > 0;
+    el.winStreak.classList.toggle('hidden', !showStreak);
+    el.winStreak.innerHTML = showStreak ? '<span class="dc-fire">' + iconSvg('flame', 16) + t('win.streakDays', { n: x.streak }) + '</span>' : '';
+    el.winTomorrow.textContent = x.other ? t('daily.otherNote') : t('daily.newTomorrow');
+    var hasStreak = false; // «серия не меняется» - только если серия есть
+    try { hasStreak = FW.Daily.view(FW.Storage.getDaily(), FW.Daily.todayString()).streak > 0; } catch (e) { hasStreak = false; }
+    el.winTomorrow.classList.toggle('hidden', x.other && (x.newcomer || !hasStreak));
+    if (x.replay) lines.push(t('daily.firstTry'));
+    return lines;
+  }
+  // порядок и число кнопок окна: не больше четырёх; главная - оранжевая и первая
+  function layoutWinButtons(x, trial) {
+    var row = el.btnRetry.parentNode, P = el.panelWin, all = [el.btnNext, el.winTomorrow, el.btnWinToday, el.btnWinStart], i;
+    var order = all, show = { btnNext: true, btnWinToday: false, btnWinStart: false }, rowShow = { retry: true, share: true, menu: true }, primary = el.btnNext;
+    if (x && !x.other && !x.newcomer) { show.btnNext = true; rowShow.share = false; }
+    else if (x && !x.newcomer) { primary = el.btnWinToday; show.btnNext = false; show.btnWinToday = true; order = [el.btnWinToday, el.winTomorrow, el.btnNext, el.btnWinStart]; }
+    else if (x && x.other) { primary = el.btnWinStart; show.btnNext = false; show.btnWinStart = true; show.btnWinToday = true; rowShow.retry = false; order = [el.btnWinStart, el.btnWinToday, el.winTomorrow, el.btnNext]; }
+    else if (x) { primary = el.btnWinStart; show.btnNext = false; show.btnWinStart = true; order = [el.btnWinStart, el.winTomorrow, el.btnNext, el.btnWinToday]; }
+    for (i = 0; i < order.length; i++) P.insertBefore(order[i], row);
+    el.btnNext.classList.toggle('hidden', !show.btnNext); el.btnWinToday.classList.toggle('hidden', !show.btnWinToday); el.btnWinStart.classList.toggle('hidden', !show.btnWinStart);
+    el.btnNext.classList.toggle('primary', primary === el.btnNext);
+    el.btnWinToday.classList.toggle('primary', primary === el.btnWinToday);
+    el.btnWinStart.classList.toggle('primary', primary === el.btnWinStart);
+    el.btnRetry.classList.toggle('hidden', !rowShow.retry);
+    el.btnShare.classList.toggle('hidden', !rowShow.share);
+    el.btnWinMenu.classList.remove('hidden');
+  }
   function fillWinText(d) {
     var t = FW.I18n.t, lines = [], m = d.mode || 'normal';
     winMode = m;
     el.winText.textContent = t('win.folds', { n: d.folds, m: d.target });
-    var label, icon = 'right';
-    if (m === 'daily') { label = t('win.share'); icon = 'share'; lines.push(t('daily.streak', { n: d.streak | 0 })); lines.push(t('daily.tomorrow')); }
+    var label, icon = 'right', isDaily = m === 'daily' && !!d.daily;
+    el.winDaily.classList.add('hidden'); el.winStars.classList.remove('hidden'); el.winText.classList.remove('hidden'); el.winTomorrow.classList.add('hidden');
+    el.winTitle.setAttribute('data-i18n', 'win.title'); el.winTitle.textContent = t('win.title');
+    el.panelWin.classList.toggle('daily-win', isDaily);
+    if (isDaily) { label = t('win.share'); icon = 'share'; lines = fillDailyWin(d); }
+    else if (m === 'daily') { label = t('win.share'); icon = 'share'; lines.push(t('daily.streak', { n: d.streak | 0 })); lines.push(t('daily.tomorrow')); }
     else if (m === 'custom') { label = t('win.toEditor'); icon = 'editor'; }
     else if (m === 'friend') { label = t('win.menu'); icon = 'menu'; }
+    else if (d.trial) { label = t(d.trial.kind === 'level' ? 'win.toFriendLevel' : 'win.toFriendDaily'); icon = 'play'; }
     else if (d.last) { label = t('win.menu'); icon = 'menu'; lines.push(d.allDone ? t('win.allDone') : t('win.last')); }
     else label = t('win.next');
+    layoutWinButtons(isDaily ? d.daily : null);
+    if (d.trial && !isDaily) el.btnShare.classList.add('hidden'); // пробный сгиб: делиться нечем
     var nn = d.outfits || []; // несколько новых нарядов сразу - одна строка, не больше трёх имён
     if (nn.length === 1) lines.push(t('win.newOutfit', { name: nn[0] }));
     else if (nn.length > 1) lines.push(t('win.newOutfits', { names: nn.slice(0, 3).join(', ') + (nn.length > 3 ? ' +' + (nn.length - 3) : '') }));
     el.btnNextLbl.textContent = label;
     el.btnNextIco.innerHTML = iconSvg(icon);
-    el.btnShare.classList.toggle('hidden', m === 'daily');
-    el.btnWinMenu.classList.toggle('hidden', icon === 'menu'); // главная кнопка уже ведёт в меню
+    el.btnWinMenu.classList.toggle('hidden', icon === 'menu' && !isDaily); // главная кнопка уже ведёт в меню
     el.btnWinMenuLbl.textContent = t('win.menu');
     el.winMsg.textContent = lines.join('\n');
     el.winMsg.className = lines.length ? '' : 'hidden';
@@ -337,11 +395,19 @@
     lastWin = d;
     fillWinText(d);
     showPanel('Win');
+    var isDaily = d.mode === 'daily' && !!d.daily;
+    el.panelWin.classList.toggle('daily-win', isDaily); // showPanel сбрасывает className
     var two = !!d.two, W = two ? 190 : 120;
     var cv = el.winHero, ctx = prepCanvas(cv, W, 100);
     cv.style.width = W + 'px'; cv.style.height = '100px'; cv.style.marginLeft = (-W / 2) + 'px';
     if (two) { drawHeroFit(ctx, 58, 0, 100, 70, 'happy', undefined, 'fox'); drawHeroFit(ctx, 132, 0, 100, 70, 'happy', null, 'panda'); }
     else drawHeroFit(ctx, 60, 0, 100, 80, 'happy');
+    cv.style.display = '';
+    el.panelWin.classList.remove('no-hero');
+    if (isDaily) { // герой целиком или не виден совсем: нужен зазор над окном под доску и героя
+      var tb = $('topbar').getBoundingClientRect().bottom, top = el.panelWin.getBoundingClientRect().top;
+      if (top - 78 - tb < 150) { cv.style.display = 'none'; el.panelWin.classList.add('no-hero'); }
+    }
   }
 
   // запасной вариант «Поделиться»: поле с выделенным текстом
@@ -402,15 +468,49 @@
     if (el.playSub) el.playSub.textContent = FW.I18n.t('hud.level', { n: FW.LevelManager.nextPlayable() + 1 });
   }
 
-  // кнопка уровня дня: дата, серия, отметка «пройден»; без пула уровней кнопки нет
+  // лента сгибов квадратами: k - остался, u - отменён, s - звезда; больше 12 -> первые 11 и +K
+  function ribbonHtml(rib, star) {
+    rib = String(rib || '');
+    var s = '', i, lim = rib.length > 12 ? 11 : rib.length;
+    for (i = 0; i < lim; i++) s += '<i class="' + (rib.charAt(i) === 'u' ? 'u' : 'k') + '"></i>';
+    if (rib.length > 12) s += '<b>+' + (rib.length - 11) + '</b>';
+    if (star) s += '<i class="s"></i>';
+    return s;
+  }
+
+  // ближайшая награда за серию: { name, left } или null, когда все серийные наряды получены
+  function nextStreakReward(streak) {
+    var O = FW.Outfits, best = null, st = O.stats();
+    for (var i = 0; i < O.LIST.length; i++) {
+      var o = O.LIST[i];
+      if (o.days && !O.isUnlocked(o.id, st) && (!best || o.days < best.days)) best = o;
+    }
+    return best ? { id: best.id, name: FW.I18n.t('outfit.' + best.id), left: Math.max(1, best.days - streak) } : null;
+  }
+
+  // карточка загадки дня: номер, серия, награда; решено - галочка, лента, «Новая загадка завтра», «Поделиться»; без пула карточки нет
   function renderDaily() {
     var D = FW.Daily, today = D.todayString(), ok = D.available(today);
-    el.btnDaily.classList.toggle('hidden', !ok);
+    el.dailyCard.classList.toggle('hidden', !ok);
     if (!ok) return;
-    var v = D.view(FW.Storage.getDaily(), today), t = FW.I18n.t, d = D.short(today);
-    el.dailySub.textContent = v.streak > 0 ? t('daily.sub', { d: d, n: v.streak }) : t('daily.subNew', { d: d });
-    el.dailyMark.classList.toggle('hidden', !v.passed);
-    el.btnDaily.setAttribute('aria-label', t('menu.daily') + ', ' + el.dailySub.textContent + (v.passed ? ', ' + t('daily.done') : ''));
+    var dd = FW.Storage.getDaily(), v = D.view(dd, today), t = FW.I18n.t, n = D.number(today);
+    var res = dd.res && dd.res.day === today ? dd.res : null, done = v.passed;
+    el.dailyTitle.textContent = t('daily.title', { n: n });
+    var parts = [], rw = null;
+    if (v.streak > 0) parts.push('<span class="dc-fire">' + iconSvg('flame', 15) + t('daily.streak', { n: v.streak }) + '</span>');
+    if (done) parts.push('<span>' + t('daily.newTomorrow') + '</span>');
+    else { rw = nextStreakReward(v.streak); if (rw) parts.push('<span class="dc-reward"><canvas class="dc-outfit" aria-hidden="true"></canvas>' + t('daily.reward', { n: rw.left, name: rw.name }) + '</span>'); }
+    if (!parts.length) parts.push('<span>' + t('daily.solve') + '</span>');
+    el.dailySub.innerHTML = parts.join('');
+    var oc = el.dailySub.querySelector('.dc-outfit');
+    if (oc && rw) { var octx = prepCanvas(oc, 30, 30); oc.style.width = '30px'; oc.style.height = '30px'; try { drawHeroFit(octx, 15, 0, 30, 30, 'idle', rw.id); } catch (e) { oc.style.display = 'none'; } }
+    el.dailyMark.classList.toggle('hidden', !done);
+    el.btnDailyShare.classList.toggle('hidden', !done);
+    el.dailyRibbon.classList.toggle('hidden', !(done && res));
+    el.dailyRibbon.innerHTML = done && res ? ribbonHtml(res.rib, true) : '';
+    el.dailyCard.classList.toggle('done', done);
+    el.menuBtns.classList.toggle('novice', FW.LevelManager.passedCount() < 4); // новичку «Играть» сверху, загадка спокойнее ниже
+    el.btnDaily.setAttribute('aria-label', el.dailyTitle.textContent + ', ' + el.dailySub.textContent + (done ? ', ' + t('daily.done') : ''));
   }
 
   function playAssemble() {
@@ -611,10 +711,11 @@
       wrap.style.left = nd.x + 'px'; wrap.style.top = nd.y + 'px';
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'level-btn' + (unlocked ? '' : ' locked') + (isCur ? ' current' : '') + (unlocked && st > 0 ? ' done' : '');
+      var skp = unlocked && st === 0 && LM.isSkipped(idx);
+      b.className = 'level-btn' + (unlocked ? '' : ' locked') + (isCur ? ' current' : '') + (unlocked && st > 0 ? ' done' : '') + (skp ? ' skipped' : '');
       b.disabled = !unlocked;
-      b.setAttribute('aria-label', FW.I18n.t('hud.level', { n: idx + 1 }));
-      b.innerHTML = '<span class="num">' + (idx + 1) + '</span>' + (unlocked ? '' : '<span class="lk">' + iconSvg('lock', 14) + '</span>');
+      b.setAttribute('aria-label', FW.I18n.t('hud.level', { n: idx + 1 }) + (skp ? ', ' + FW.I18n.t('level.skippedAria') : ''));
+      b.innerHTML = '<span class="num">' + (idx + 1) + '</span>' + (unlocked ? '' : '<span class="lk">' + iconSvg('lock', 14) + '</span>') + (skp ? '<span class="sk">' + iconSvg('skip', 14) + '</span>' : '');
       b.onclick = function () { h.onStartLevel(idx); };
       wrap.appendChild(b);
       if (unlocked) { var m = document.createElement('span'); m.className = 'mini'; m.innerHTML = starsRow(st); wrap.appendChild(m); }
@@ -674,7 +775,7 @@
   FW.UI = {
     init: init, setLevel: setLevel, setTitles: setTitles, registerScreen: registerScreen, showShareField: showShareField, hideShareField: hideShareField,
     drawHero: drawHeroOn, drawHeroFit: drawHeroFit, drawHeroSafe: drawHeroSafe, heroBounds: function (s, o) { return heroSpan(s, curOutfit(o)); }, roadHeroMetrics: roadHeroMetrics, hideToast: hideToast, setLeaveHook: function (fn) { leaveHook = fn; }, drawScene: drawScene, prepCanvas: prepCanvas, iconSvg: iconSvg, renderDaily: renderDaily, setStars: setStars, setCounter: setCounter, setUndoDim: setUndoDim,
-    showTip: showTip, toast: toast, showPause: showPause, showWin: showWin,
+    showTip: showTip, setTrial: setTrial, toast: toast, showPause: showPause, showWin: showWin,
     showScreen: showScreen, hideScreens: hideScreens, showLevels: showLevels, back: back, vibrate: vibrate,
     hideOverlay: hideOverlay, isOpen: isOpen, currentPanel: currentPanel, currentScreen: currentScreen,
     applyTheme: applyTheme

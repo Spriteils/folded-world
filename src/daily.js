@@ -35,6 +35,21 @@
   }
   function todayString() { return dateString(new Date()); }
 
+
+  // номер загадки: №1 = 2026-12-20, раньше - 1
+  var FIRST = '2026-12-20';
+  function number(str) {
+    var n = dayNumber(str), b = dayNumber(FIRST);
+    return n === null ? null : Math.max(1, n - b + 1);
+  }
+
+  // дата из ссылки #daily=...: плохая или позже, чем завтра -> сегодня. -> { date, other }
+  function resolveDate(raw, today) {
+    var t = dayNumber(today), n = typeof raw === 'string' ? dayNumber(raw) : null;
+    if (t === null) return { date: today, other: false };
+    if (n === null || n > t + 1) return { date: today, other: false };
+    return { date: fromDayNumber(n), other: n !== t };
+  }
   function mod(a, n) { return ((a % n) + n) % n; }
 
   // 0 = понедельник ... 6 = воскресенье
@@ -99,7 +114,7 @@
   }
 
   FW.Daily = {
-    BASE: BASE, dayNumber: dayNumber, addDays: addDays, dateString: dateString, todayString: todayString,
+    BASE: BASE, number: number, resolveDate: resolveDate, FIRST: FIRST, dayNumber: dayNumber, addDays: addDays, dateString: dateString, todayString: todayString,
     weekday: weekday, weekNumber: weekNumber, codeFor: codeFor, available: available, recordWin: recordWin, view: view,
     short: function (str) { var m = typeof str === 'string' ? DATE_RE.exec(str) : null; return m ? m[3] + '.' + m[2] : ''; }
   };

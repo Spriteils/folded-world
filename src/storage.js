@@ -14,6 +14,24 @@
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   function cleanInt(v, max) { v = Math.floor(Number(v)); return isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; }
   function cleanDay(v) { return (typeof v === 'string' && DATE_RE.test(v)) ? v : null; }
+  var RIB_RE = /^[ku]{0,60}$/;
+  // попытка загадки дня: { day, rib: 'kuk...', hints } - лента сгибов (k - остался, u - отменён) за всё время до первой победы
+  function cleanRun(v) {
+    if (!v || typeof v !== 'object' || !cleanDay(v.day) || typeof v.rib !== 'string' || !RIB_RE.test(v.rib)) return null;
+    return { day: v.day, rib: v.rib, hints: cleanInt(v.hints, 99) };
+  }
+  // замороженный первый результат дня
+  function cleanRes(v) {
+    var r = cleanRun(v);
+    if (!r || !v.folds) return null;
+    r.folds = cleanInt(v.folds, 99); r.target = cleanInt(v.target, 99);
+    return r.folds > 0 ? r : null;
+  }
+  function cleanSkipped(v) {
+    var r = {};
+    if (v && typeof v === 'object') for (var id in v) if (Object.prototype.hasOwnProperty.call(v, id) && /^\d+$/.test(id) && v[id] === true) r[id] = true;
+    return r;
+  }
   function defaultDaily() { return { lastDay: null, streak: 0, bestStreak: 0, bestDay: null, bestFolds: 0 }; }
   function cleanDaily(d) {
     var r = defaultDaily();
@@ -21,6 +39,10 @@
     r.lastDay = cleanDay(d.lastDay); r.bestDay = cleanDay(d.bestDay);
     r.streak = cleanInt(d.streak, 9999); r.bestStreak = Math.max(cleanInt(d.bestStreak, 9999), r.streak); r.bestFolds = cleanInt(d.bestFolds, 99);
     if (!r.lastDay) { r.streak = 0; }
+    var run = cleanRun(d.run), res = cleanRes(d.res);
+    if (run) r.run = run;
+    if (cleanInt(d.legend, 99) > 0) r.legend = cleanInt(d.legend, 99);
+    if (res) r.res = res;
     return r;
   }
   function cleanOutfit(v) { return OUTFIT_IDS.indexOf(v) >= 0 ? v : null; }
@@ -107,7 +129,7 @@
     }
   }
 
-  function blank() { return { v: VERSION, stars: {}, settings: defaultSettings(), daily: defaultDaily(), outfit: null, custom: [], draft: null }; }
+  function blank() { return { v: VERSION, stars: {}, skipped: {}, settings: defaultSettings(), daily: defaultDaily(), outfit: null, custom: [], draft: null }; }
 
   function create(backend, opts) {
     opts = opts || {};
@@ -127,7 +149,7 @@
           }
         }
       }
-      return { v: VERSION, stars: stars, settings: cleanSettings(obj.settings), daily: cleanDaily(obj.daily), outfit: cleanOutfit(obj.outfit), custom: cleanCustom(obj.custom), draft: cleanDraft(obj.draft) };
+      return { v: VERSION, stars: stars, skipped: cleanSkipped(obj.skipped), settings: cleanSettings(obj.settings), daily: cleanDaily(obj.daily), outfit: cleanOutfit(obj.outfit), custom: cleanCustom(obj.custom), draft: cleanDraft(obj.draft) };
     }
 
     function migrateLegacy() {
@@ -182,7 +204,10 @@
       return cur;
     }
 
-    function isUnlocked(id) { return id <= 1 || getStars(id - 1) > 0 || getStars(id - 2) > 0; } // можно пропустить один уровень
+    function isSkipped(id) { return !!(data.skipped && data.skipped[id]); }
+    function setSkipped(id) { refresh(); if (!data.skipped) data.skipped = {}; if (getStars(id) === 0) { data.skipped[id] = true; save(); } return isSkipped(id); }
+    function passed(id) { return getStars(id) > 0 || isSkipped(id); }
+    function isUnlocked(id) { return id <= 1 || passed(id - 1) || passed(id - 2); } // можно пропустить один уровень; пропущенный открывает следующий
 
     function getSettings() { return cleanSettings(data.settings); }
     function setSettings(patch) {
@@ -234,13 +259,13 @@
     function setDraft(m) { refresh(); data.draft = m ? cleanDraft(m) : null; save(); }
 
     function reset() {
-      data = { v: VERSION, stars: {}, settings: data.settings, daily: defaultDaily(), outfit: null, custom: data.custom, draft: data.draft };
+      data = { v: VERSION, stars: {}, skipped: {}, settings: data.settings, daily: defaultDaily(), outfit: null, custom: data.custom, draft: data.draft };
       save();
     }
 
     load();
     return {
-      load: load, save: save, getStars: getStars, setBest: setBest, isUnlocked: isUnlocked,
+      load: load, save: save, getStars: getStars, setBest: setBest, isUnlocked: isUnlocked, isSkipped: isSkipped, setSkipped: setSkipped,
       getSettings: getSettings, setSettings: setSettings, reset: reset, refresh: refresh,
       totalStars: totalStars, getDaily: getDaily, setDaily: setDaily, getOutfit: getOutfit, setOutfit: setOutfit,
       getDraft: getDraft, setDraft: setDraft, getCustom: getCustom, addCustom: addCustom, removeCustom: removeCustom, MAX_CUSTOM: MAX_CUSTOM

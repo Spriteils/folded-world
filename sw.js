@@ -1,7 +1,7 @@
 // Service worker: офлайн-игра. Предзагрузка всего, что грузит index.html (tests/ не кэшируется).
 // При изменении файлов игры увеличь CACHE_VERSION. Пути относительные (работает из подпапки).
 'use strict';
-var CACHE_VERSION = 'fw-v13';
+var CACHE_VERSION = 'fw-v14';
 var PRECACHE = [
   './',
   'index.html',

@@ -9,6 +9,18 @@
 <link rel="stylesheet" href="styles/main.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#8cc78a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Folded World: загадка дня из сложенной бумаги">
+<meta property="og:description" content="Сложи бумажную карту и проведи лисёнка к звезде. Новая загадка каждый день, ссылка открывает другу ту же головоломку.">
+<meta property="og:image" content="https://spriteils.github.io/folded-world/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://spriteils.github.io/folded-world/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Folded World: загадка дня из сложенной бумаги">
+<meta name="twitter:description" content="Сложи бумажную карту и проведи лисёнка к звезде. Новая загадка каждый день.">
+<meta name="twitter:image" content="https://spriteils.github.io/folded-world/assets/og.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -31,6 +43,7 @@
     <button id="btnPause" class="icon-btn" type="button" data-i18n-aria="aria.pause"><span class="ico" data-icon="pause"></span></button>
   </header>
   <div id="tipRow"><div id="tip" class="hidden"></div></div>
+  <div id="trialRow" class="hidden"><button id="btnTrialSkip" class="big-btn small" type="button"></button></div>
   <main id="boardWrap">
     <canvas id="board"></canvas>
     <div id="toast"></div>
@@ -58,6 +71,7 @@
   <div id="panelPause" class="panel hidden">
     <h2 data-i18n="pause.title"></h2>
     <button id="btnResume" class="big-btn primary" type="button"><span class="ico" data-icon="play"></span><span data-i18n="pause.resume"></span></button>
+    <button id="btnPauseSkip" class="big-btn hidden" type="button"><span class="ico" data-icon="skip"></span><span data-i18n="pause.skip"></span></button>
     <div class="btn-row">
       <button id="btnPauseRestart" class="big-btn" type="button"><span class="ico" data-icon="restart"></span><span data-i18n="pause.restart"></span></button>
       <button id="btnPauseMenu" class="big-btn" type="button"><span id="btnPauseMenuIco" class="ico" data-icon="menu"></span><span id="btnPauseMenuLbl" data-i18n="pause.menu"></span></button>
@@ -65,11 +79,21 @@
   </div>
   <div id="panelWin" class="panel hidden">
     <canvas id="winHero" aria-hidden="true"></canvas>
-    <h2 data-i18n="win.title"></h2>
+    <h2 id="winTitle" data-i18n="win.title"></h2>
+    <div id="winDaily" class="hidden">
+      <div id="winDailyN" class="wd-n"></div>
+      <div id="winRibbon" class="ribbon big" aria-hidden="true"></div>
+      <div id="winLegend" class="wd-legend hidden"></div>
+      <div id="winDailyLine" class="wd-line"></div>
+      <div id="winStreak" class="wd-streak hidden"></div>
+    </div>
     <div id="winStars"><span class="star" data-icon="star"></span><span class="star" data-icon="star"></span><span class="star" data-icon="star"></span></div>
     <p id="winText"></p>
     <p id="winMsg" class="hidden"></p>
     <button id="btnNext" class="big-btn primary" type="button"><span id="btnNextLbl" data-i18n="win.next"></span><span id="btnNextIco" class="ico" data-icon="right"></span></button>
+    <p id="winTomorrow" class="hidden"></p>
+    <button id="btnWinToday" class="big-btn hidden" type="button"><span class="ico" data-icon="daily"></span><span data-i18n="win.playToday"></span></button>
+    <button id="btnWinStart" class="big-btn hidden" type="button"><span class="ico" data-icon="play"></span><span data-i18n="win.startFirst"></span></button>
     <div class="btn-row">
       <button id="btnRetry" class="big-btn" type="button"><span class="ico" data-icon="restart"></span><span data-i18n="win.retry"></span></button>
       <button id="btnShare" class="big-btn" type="button"><span class="ico" data-icon="share"></span><span data-i18n="win.share"></span></button>
@@ -85,9 +109,20 @@
       <p class="subtitle" data-i18n="app.subtitle"></p>
     </div>
     <div id="menuIslandBox" class="island-box"><div id="menuStage"><canvas id="menuIsland" aria-hidden="true"></canvas><div id="menuHero" aria-hidden="true"><canvas></canvas></div></div></div>
-    <div class="menu-btns">
+    <div class="menu-btns" id="menuBtns">
       <button id="btnPlay" class="big-btn primary play-btn" type="button"><span class="ico" data-icon="play"></span><span class="play-txt"><span class="play-main" data-i18n="menu.play"></span><small id="playSub"></small></span></button>
-      <button id="btnDaily" class="big-btn daily-btn hidden" type="button"><span class="ico" data-icon="daily"></span><span class="play-txt"><span class="play-main" data-i18n="menu.daily"></span><small id="dailySub"></small></span><span id="dailyMark" class="ico daily-mark hidden" data-icon="check"></span></button>
+      <div id="dailyCard" class="daily-card hidden">
+        <button id="btnDaily" class="daily-main" type="button">
+          <span class="ico dc-ico" data-icon="daily"></span>
+          <span class="dc-text">
+            <span id="dailyTitle" class="dc-title"></span>
+            <span id="dailySub" class="dc-sub"></span>
+            <span id="dailyRibbon" class="ribbon small hidden" aria-hidden="true"></span>
+          </span>
+          <span id="dailyMark" class="ico daily-mark hidden" data-icon="check"></span>
+        </button>
+        <button id="btnDailyShare" class="dc-share hidden" type="button" data-i18n-aria="win.share"><span class="ico" data-icon="share"></span></button>
+      </div>
       <div class="menu-grid">
         <button id="btnWorlds" class="tile-btn" type="button"><span class="ico" data-icon="worlds"></span><span class="tl" data-i18n="menu.worlds"></span></button>
         <button id="btnOutfits" class="tile-btn" type="button"><span class="ico" data-icon="outfits"></span><span class="tl" data-i18n="menu.outfits"></span></button>

@@ -79,6 +79,10 @@
     if (b) b.classList.toggle('tut-glow', on);
   }
 
+  function boardHasWater(b) {
+    for (var i = 0; i < b.cells.length; i++) if (b.cells[i].type === FW.Board.TYPES.WATER) return true;
+    return false;
+  }
   function updateHud() {
     UI.setCounter(state.folds, levelDef.target);
     UI.setStars(stars());
@@ -86,17 +90,53 @@
     var deadNow = derived().dead && state.history.length > 0; // тупик: Отмена светится, пока он не снят
     if (deadNow) setUndoGlow(true); else if (undoGlow) setUndoGlow(false);
     var mech = /^tip\.(pin|portal|key|two)$/.test(levelDef.tip || ''); // подсказки механик живут и после первого сгиба
+    if (mode === 'daily' && meta.newcomer && state.folds === 0 && !FW.Tutorial.active()) { UI.showTip(FW.I18n.t('tip.newcomer')); return; } // открыл ссылку, ещё не играл
+    if (mode === 'daily' && state.folds === 1 && LM.passedCount() === 0 && boardHasWater(state.board)) { UI.showTip(FW.I18n.t('tip.waterBridge')); return; } // новичок на загадке с водой
     UI.showTip((state.folds === 0 || (mech && state.folds <= 1)) && levelDef.tip && !FW.Tutorial.active() ? FW.I18n.t(levelDef.tip) : null);
   }
 
   // подписи шапки по режиму
   function refreshTitles() {
     var t = FW.I18n.t;
-    if (mode === 'daily') UI.setTitles(t('mode.daily'), meta.date ? FW.Daily.short(meta.date) : '', false);
+    if (mode === 'normal' && meta.trial) UI.setTitles(t('trial.title'), '', false);
+    else if (mode === 'daily') UI.setTitles(t('mode.daily'), meta.date ? FW.Daily.short(meta.date) : '', false);
     else if (mode === 'custom') UI.setTitles(t('mode.custom'), t('mode.check'), false);
     else if (mode === 'friend') UI.setTitles(t('mode.friend'), '', false);
     else UI.setLevel(LM.worldName(levelIndex), levelIndex + 1);
   }
+  // ---------- лента сгибов загадки дня ----------
+  // dRun: { rib: ['k'|'u'...], stack: [индексы k], hints, persist }. Копится до первой победы дня; в сохранение пишется только для сегодняшней незамороженной загадки
+  var dRun = null, visit = { restarts: 0, undos: 0, hinted: false };
+  function dailySave() {
+    if (!dRun || !dRun.persist) return;
+    try { var d = FW.Storage.getDaily(); d.run = { day: meta.date, rib: dRun.rib.join(''), hints: dRun.hints }; FW.Storage.setDaily(d); } catch (e) { /* ignore */ }
+  }
+  function dailyInit() {
+    dRun = null;
+    if (mode !== 'daily') return;
+    var D = FW.Daily, dd = FW.Storage.getDaily(), today = D.todayString(), run = { rib: [], stack: [], hints: 0, persist: false };
+    if (meta.date === today && !(dd.res && dd.res.day === today)) {
+      run.persist = true;
+      if (dd.run && dd.run.day === today) { run.rib = dd.run.rib.replace(/k/g, 'u').split(''); run.hints = dd.run.hints; } // прежние сгибы с доски исчезли
+    }
+    dRun = run;
+    dailySave();
+  }
+  function ribPush() {
+    var r = dRun, i;
+    if (!r) return;
+    if (r.rib.length >= 60) { var k = r.rib.indexOf('u'); if (k < 0) return; r.rib.splice(k, 1); for (i = 0; i < r.stack.length; i++) r.stack[i]--; }
+    r.rib.push('k'); r.stack.push(r.rib.length - 1);
+    dailySave();
+  }
+  function ribUndo() { if (dRun && dRun.stack.length) { dRun.rib[dRun.stack.pop()] = 'u'; dailySave(); } }
+  function ribRestart() { if (!dRun) return; while (dRun.stack.length) dRun.rib[dRun.stack.pop()] = 'u'; dailySave(); }
+  // подсказка о пропуске: после 3 «Заново» или 8 отмен за заход, один раз
+  function skipHint() {
+    if (mode !== 'normal' || visit.hinted || !LM.canSkip(levelIndex)) return;
+    if (visit.restarts >= 3 || visit.undos >= 8) { visit.hinted = true; UI.toast(FW.I18n.t('toast.skipHint'), 4000); }
+  }
+
   // запись победы: звёзды, уровень дня, новые наряды. Ровно один раз за попытку; окно потом лишь показывает pendingWin
   function commitWin(st0) {
     var st = st0 || state;
@@ -106,11 +146,21 @@
     var O = FW.Outfits, before = O.stats();
     if (mode === 'normal') {
       LM.saveStars(levelIndex, stars);
-      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone();
+      d.last = LM.isLast(levelIndex); d.allDone = LM.allDone(); if (meta.trial) d.trial = meta.trial;
     } else if (mode === 'daily') {
-      var saved = FW.Daily.recordWin(FW.Storage.getDaily(), meta.date, st.folds);
-      FW.Storage.setDaily(saved);
-      d.streak = FW.Daily.view(saved, meta.date).streak;
+      var D = FW.Daily, today = D.todayString(), dd = FW.Storage.getDaily();
+      var x = { n: D.number(meta.date), rib: dRun ? dRun.rib.join('') : '', folds: st.folds, target: levelDef.target, hints: dRun ? dRun.hints : 0,
+        date: meta.date, other: meta.date !== today, replay: false, streak: 0, newcomer: LM.passedCount() === 0, legend: (dd.legend | 0) < 3 };
+      if (!x.other) { // сегодняшняя: серия и результат дня; первый результат замораживается
+        var frozen = dd.res && dd.res.day === today;
+        var saved = D.recordWin(dd, meta.date, st.folds);
+        if (frozen) { x.rib = dd.res.rib; x.folds = dd.res.folds; x.target = dd.res.target; x.hints = dd.res.hints; x.replay = true; saved.res = dd.res; }
+        else saved.res = { day: meta.date, rib: x.rib, hints: x.hints, folds: x.folds, target: x.target };
+        if (dd.legend) saved.legend = dd.legend;
+        FW.Storage.setDaily(saved); // run не переносится: попытка завершена
+        x.streak = D.view(saved, meta.date).streak;
+      }
+      d.streak = x.streak; d.daily = x;
     }
     try { var pw = FW.Pathfinding.findRoutes(st.board); d.two = !!(pw && pw.b); } catch (e) { d.two = false; }
     d.outfits = O.newly(before, O.stats()).map(function (id) { return FW.I18n.t('outfit.' + id); });
@@ -169,12 +219,16 @@
     }
     abandonField(); // решённый прежний уровень записывается, твины и окна гасятся
     mode = md; meta = mt || {}; hintCache = null; oneDoneToast = false;
+    if (!meta.trial && !booting) clearHash(); // ссылка нужна в адресе только пока идёт пробный сгиб: перезагрузка его не теряет
+    UI.setTrial(meta.trial ? meta.trial.kind : null);
     if (md === "normal") levelIndex = idx;
     levelDef = def;
     state = G.createLevelState(levelDef);
     moveStack = [];
     resetTransient();
     UI.hideOverlay();
+    visit = { restarts: 0, undos: 0, hinted: false };
+    dailyInit();
     applyTheme(levelDef.world || 0);
     FW.Audio.setWorld(levelDef.world || 0);
     xfade = null;
@@ -183,6 +237,7 @@
       A.tween({ dur: 250, lock: false, update: function (p) { if (xfade) xfade.p = p; }, done: function () { xfade = null; } });
     }
     FW.Tutorial.start(levelDef, tutApi);
+    var tsk = document.getElementById('tutSkip'); if (tsk) tsk.style.display = meta.trial ? 'none' : ''; // в пробном сгибе одна кнопка пропуска: «Сразу к…»
     refreshTitles();
     updateHud();
     requestRender();
@@ -191,10 +246,11 @@
   function restart() {
     if (locked()) return false;
     if (state.folds === 0 && !walk) { UI.toast(FW.I18n.t('toast.already')); return false; }
+    ribRestart(); visit.restarts++;
     state = G.restart(state);
     moveStack = [];
     resetTransient();
-    updateHud();
+    updateHud(); skipHint();
     requestRender();
     return true;
   }
@@ -311,6 +367,10 @@
     if (mode === 'normal') UI.setStars(LM.getStars(levelIndex), true);
     for (var si = 0; si < d.stars; si++) FW.Audio.star(si, 0.25 + si * 0.3);
     UI.showWin(d);
+    if (d.daily && d.daily.legend && !d.daily.legendCounted) { // подпись про цвета: первые 3 показа
+      d.daily.legendCounted = true;
+      try { var lg = FW.Storage.getDaily(); lg.legend = (lg.legend | 0) + 1; FW.Storage.setDaily(lg); } catch (e) { /* ignore */ }
+    }
   }
 
   // заголовок и ссылка для «Поделиться» по режиму
@@ -320,13 +380,23 @@
     if (mode === 'custom' || mode === 'friend') return { title: t(mode === 'friend' ? 'mode.friend' : 'share.custom'), stars: d.stars, folds: d.folds, url: meta.code ? S.linkLevel(meta.code) : S.linkBase() };
     return { title: t('share.level', { n: levelIndex + 1 }), stars: d.stars, folds: d.folds, url: S.linkBase() };
   }
-  function doShare() {
-    var text = FW.Share.buildText(shareInfo());
+  function sendShareText(text) {
     FW.Share.send(text, function (r) {
       if (r === 'shared') UI.toast(FW.I18n.t('share.shared'));
       else if (r === 'copied') UI.toast(FW.I18n.t('share.copied'));
       else if (r === 'manual') UI.showShareField(text);
     });
+  }
+  // «Поделиться» с карточки в меню: первый результат сегодняшней загадки из сохранения
+  function shareDailyStored() {
+    var D = FW.Daily, today = D.todayString(), dd = FW.Storage.getDaily();
+    if (!dd.res || dd.res.day !== today) return;
+    sendShareText(FW.Share.buildDaily({ n: D.number(today), rib: dd.res.rib, folds: dd.res.folds, target: dd.res.target, hints: dd.res.hints, streak: D.view(dd, today).streak, date: today }));
+  }
+  function doShare() {
+    var x = mode === 'daily' && lastWinInfo ? lastWinInfo.daily : null;
+    if (x) sendShareText(FW.Share.buildDaily({ n: x.n, rib: x.rib, folds: x.folds, target: x.target, hints: x.hints, streak: x.other ? 0 : x.streak, date: x.date }));
+    else sendShareText(FW.Share.buildText(shareInfo()));
   }
 
   // ---------- режимы: уровень дня, свой уровень, уровень друга ----------
@@ -339,12 +409,12 @@
     return r;
   }
 
-  function startDaily(dateStr) {
+  function startDaily(dateStr, opts) {
     var date = dateStr || FW.Daily.todayString(), code = FW.Daily.codeFor(date);
     var r = code ? levelFromCode(code) : null;
     if (!r || !r.ok) { UI.toast(FW.I18n.t('link.bad')); return false; }
     var def = r.level;
-    begin(def, 'daily', { date: date, code: code });
+    begin(def, 'daily', { date: date, code: code, link: !!(opts && opts.link), newcomer: !!(opts && opts.link) && LM.passedCount() === 0 });
     UI.hideScreens();
     return true;
   }
@@ -357,15 +427,37 @@
     try { hash = window.location.hash || ''; } catch (e) { hash = ''; }
     if (!hash) return;
     var p = FW.Share.parseHash(hash);
-    try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e2) { /* ignore */ }
-    if (!p) return;
-    if (p.type === "daily") { startDaily(); return; }
+    if (!p) { clearHash(); return; }
+    var newbie = LM.passedCount() === 0; // нет пройденных уровней: сначала один пробный сгиб (уровень 1)
+    if (p.type === "daily") {
+      var rd = FW.Daily.resolveDate(p.date, FW.Daily.todayString());
+      if (newbie) startTrial({ kind: 'daily', date: rd.date }); else startDaily(rd.date, { link: true });
+      return;
+    }
     var r = levelFromCode(p.code);
     if (!r.ok) {
+      clearHash();
       UI.toast(FW.I18n.t(r.reason === 'unsolvable' ? 'link.unsolvable' : r.reason === 'already' ? 'link.already' : r.reason === 'tooBig' ? 'link.tooBig' : 'link.bad'));
       return;
     }
-    FW.Screens.openFriend(r);
+    if (newbie) startTrial({ kind: 'level', code: p.code }); else { clearHash(); FW.Screens.openFriend(r); }
+  }
+  var booting = true;
+  function clearHash() {
+    try { if (window.location.hash && window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+  }
+  // пробный сгиб: уровень 1 как вход в ссылку друга. trial = { kind: 'daily', date } | { kind: 'level', code }; хеш остаётся в адресе до выхода
+  function startTrial(trial) {
+    begin(LM.get(0), 'normal', { trial: trial }, 0);
+    UI.hideScreens();
+  }
+  // из пробного сгиба (кнопка «Сразу к…» или после победы) - к самой ссылке
+  function leaveTrial(trial) {
+    UI.hideOverlay();
+    if (trial.kind === 'daily') { startDaily(trial.date, { link: true }); return; }
+    var r = levelFromCode(trial.code);
+    clearHash();
+    if (r && r.ok) FW.Screens.openFriend(r); else openMainMenu();
   }
 
 
@@ -498,6 +590,7 @@
     FW.Audio.fold();
     var prev = state;
     foldTarget = ns;
+    ribPush();
     if (G.isSolved(ns)) commitWin(ns); // победа записана сразу, до анимации: закрытие вкладки её не потеряет
     foldAnim = { fromBoard: prev.board, toBoard: ns.board, move: move, p: 0, reverse: false, cs: curCs() };
     A.tween({
@@ -520,6 +613,7 @@
     if (locked()) return false;
     if (!state.history.length) { FW.Audio.invalid(); UI.toast(FW.I18n.t('toast.nothingUndo')); return false; }
     var prev = G.undo(state), cur = state, mv = moveStack.pop();
+    ribUndo(); visit.undos++; skipHint();
     selected = null; hoverMove = null; hint = null; route = null; walk = null; route2 = null; walk2 = null; blocked = null; lastStatus = null; pendingWin = null; winCommitted = false; setUndoGlow(false);
     if (deadToast) { deadToast = false; UI.hideToast(); }
     if (!mv) { state = prev; updateHud(); requestRender(); return true; }
@@ -563,6 +657,7 @@
       return;
     }
     setUndoGlow(derived().dead && state.history.length > 0);
+    if (dRun) { dRun.hints++; dailySave(); }
     hint = { move: mv, start: performance.now(), until: performance.now() + 2400 + 300 };
     requestRender();
   }
@@ -575,7 +670,7 @@
 
   function pause() {
     if (UI.isOpen()) return;
-    UI.showPause(mode);
+    UI.showPause(mode, mode === 'normal' && LM.canSkip(levelIndex));
   }
 
   // ---------- ввод ----------
@@ -766,6 +861,11 @@
       onStartLevel: startLevel,
       onPlay: function () { startLevel(LM.nextPlayable()); },
       onDaily: function () { startDaily(); },
+      onDailyShare: shareDailyStored,
+      onWinToday: function () { UI.hideOverlay(); startDaily(); },
+      onWinStart: function () { UI.hideOverlay(); startLevel(0); },
+      onTrialSkip: function () { if (meta.trial) leaveTrial(meta.trial); },
+      onSkip: function () { UI.hideOverlay(); if (mode === 'normal' && LM.skip(levelIndex)) loadLevel(levelIndex + 1); },
       onShare: doShare,
       onProgressReset: function () { UI.setStars(stars()); if (UI.currentScreen() === 'Menu') UI.showScreen('Menu'); },
       onPause: pause,
@@ -779,12 +879,13 @@
       onNext: function () {
         UI.hideOverlay();
         if (mode === 'custom') { UI.showScreen('Editor'); return; }
+        if (mode === 'normal' && lastWinInfo && lastWinInfo.trial) { leaveTrial(lastWinInfo.trial); return; }
         if (mode !== 'normal') { openMainMenu(); return; }
         if (LM.isLast(levelIndex)) openMainMenu(); else loadLevel(levelIndex + 1);
       },
       onRetry: function () {
         UI.hideOverlay();
-        state = G.restart(state); moveStack = []; resetTransient(); updateHud(); requestRender();
+        ribRestart(); state = G.restart(state); moveStack = []; resetTransient(); updateHud(); requestRender();
       }
     });
     FW.Screens.init({ onEditorPlay: startCustom, onFriendPlay: startFriend });
@@ -807,6 +908,7 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) flushWin(); requestRender(); });
     window.addEventListener('pagehide', flushWin);
     window.addEventListener('hashchange', handleHash);
+    booting = false; // до этого begin() не трогает хеш: его разбирает handleHash
     handleHash();
     A.onStart = requestRender;
     resize();
@@ -820,7 +922,7 @@
         board: FW.Board.serialize(state.board), width: state.board.w, height: state.board.h,
         lines: state.lines.slice(), solved: G.isSolved(state), busy: A.busy(),
         overlay: UI.currentPanel(), screen: UI.currentScreen(), selected: selected, mode: mode, hasRoute2: !!route2,
-        walkP: walk ? walk.p : -1, walkP2: walk2 ? walk2.p : -1,
+        metaDate: meta.date || null, walkP: walk ? walk.p : -1, walkP2: walk2 ? walk2.p : -1,
         blocked: blocked ? blocked.cells.length : 0, undoGlow: undoGlow, lastStatus: lastStatus, hasReach: !!getReach()
       };
     },
@@ -828,6 +930,7 @@
     currentLevel: function () { return levelDef; },
     doMove: function (move) { return doFold(move); },
     currentState: function () { return state; },
+    dailyRun: function () { return dRun ? { rib: dRun.rib.join(''), hints: dRun.hints, persist: dRun.persist } : null; },
     heroStatus: function (st) { return heroStatus(st); },
     passesBy: function (st) { return roadPassesBy(st); },
     view: function () { return makeView(nowMs); },

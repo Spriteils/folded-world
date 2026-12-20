@@ -7,6 +7,9 @@
   var KEYS = { 1: 't1', 2: 't2', 8: 't8', 10: 't10', 21: 't21', 31: 't31', 41: 't41', 51: 't51' };
   var CARD_TEXT = { t2: 'tut.undo', t8: 'tut.water', t10: 'tut.bridge', t21: 'tut.pin', t31: 'tut.portal', t41: 'tut.key', t51: 'tut.two' };
   var def = null, api = null, mode = null, step = null, key = null;
+  // карточки привязаны к подсказке уровня (tip), а не к его номеру: механики можно ставить на любые уровни; рука - на уровне 1, Отмена - на уровне 2
+  var TIP_KEYS = { 'tip.water': 't8', 'tip.bridge': 't10', 'tip.pin': 't21', 'tip.portal': 't31', 'tip.key': 't41', 'tip.two': 't51' };
+  function keyFor(lv) { if (lv.id === 1) return 't1'; if (lv.id === 2) return 't2'; return TIP_KEYS[lv.tip] || null; }
 
   function $(id) { return document.getElementById(id); }
   function seen(k) { try { return !!FW.Storage.getSettings().tutorialSeen[k]; } catch (e) { return false; } }
@@ -57,7 +60,7 @@
   function start(levelDef, a) {
     stop();
     def = levelDef; api = a;
-    key = KEYS[levelDef.id] || null;
+    key = keyFor(levelDef);
     if (!key || seen(key)) { key = null; return; }
     if (key === 't1' && !(levelDef.hint)) { key = null; return; }
     mode = key === 't1' ? 'hand' : 'card';
@@ -88,6 +91,6 @@
 
   FW.Tutorial = {
     init: init, start: start, stop: stop, onSelect: onSelect, onFold: onFold, skip: skip, reset: reset,
-    layout: render, active: function () { return mode !== null; }, KEYS: KEYS
+    layout: render, active: function () { return mode !== null; }, KEYS: KEYS, TIP_KEYS: TIP_KEYS
   };
 })(window.FW = window.FW || {});

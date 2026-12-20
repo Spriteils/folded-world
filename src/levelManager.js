@@ -36,13 +36,20 @@
       var l = levelsOfWorld(w);
       return l.length > 0 && LM.isLevelUnlocked(l[0]);
     },
-    // следующий непройденный открытый уровень; если всё пройдено - последний
+    // следующий непройденный открытый уровень вперёд; пропущенные - когда впереди ничего нет; если всё пройдено - последний
     nextPlayable: function () {
-      for (var i = 0; i < FW.Levels.length; i++) {
-        if (LM.isLevelUnlocked(i) && LM.getStars(i) === 0) return i;
+      var i, firstSkipped = -1;
+      for (i = 0; i < FW.Levels.length; i++) {
+        if (LM.isLevelUnlocked(i) && LM.getStars(i) === 0) {
+          if (LM.isSkipped(i)) { if (firstSkipped < 0) firstSkipped = i; } else return i;
+        }
       }
-      return FW.Levels.length - 1;
+      return firstSkipped >= 0 ? firstSkipped : FW.Levels.length - 1;
     },
+    isSkipped: function (i) { return FW.Storage.isSkipped(idOf(i)); },
+    canSkip: function (i) { return i < FW.Levels.length - 1 && LM.getStars(i) === 0 && !LM.isSkipped(i); },
+    skip: function (i) { return LM.canSkip(i) ? FW.Storage.setSkipped(idOf(i)) : false; },
+    passedCount: function () { var n = 0; for (var i = 0; i < FW.Levels.length; i++) if (LM.getStars(i) > 0) n++; return n; },
     allDone: function () {
       for (var i = 0; i < FW.Levels.length; i++) if (LM.getStars(i) === 0) return false;
       return true;

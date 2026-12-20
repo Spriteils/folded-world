@@ -608,3 +608,100 @@ body.win-open #boardWrap { margin-bottom: var(--winH, 300px); }
 .oc-star .svgi { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; }
 /* список нарядов: мягкое затухание сверху (когда прокручен) и снизу, отступ до счётчика */
 #outfitScroll { margin-top: 6px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fadeTop, 0px), #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 var(--fadeTop, 0px), #000 calc(100% - 26px), transparent); }
+
+/* ---------- версия 12: загадка дня - карточка в меню, лента сгибов, окно победы, пропуск ---------- */
+.menu-btns { display: flex; flex-direction: column; }
+.menu-btns > .play-btn { order: 1; }
+.menu-btns > .daily-card { order: 0; margin: 0 0 10px; }
+.menu-btns > .menu-grid { order: 2; }
+.menu-btns.novice > .daily-card { order: 2; margin: 10px 0 0; }
+.menu-btns.novice > .menu-grid { order: 3; }
+.menu-btns > .play-btn { margin-top: 0; }
+.daily-card { position: relative; display: flex; align-items: stretch; gap: 8px; }
+.daily-card.hidden { display: none; }
+.daily-main {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; text-align: left;
+  background: linear-gradient(135deg, #fff1c4, #ffd982); color: #4a2c00; border: 3px solid #d79a2b; font: inherit; cursor: pointer;
+  box-shadow: 0 4px 0 #b97a10, 0 8px 14px rgba(30, 20, 5, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+.daily-main:active { transform: translateY(3px); box-shadow: 0 1px 0 #b97a10, 0 2px 4px rgba(30, 20, 5, 0.2); }
+.menu-btns.novice .daily-main { background: var(--accent); border-color: var(--accentBorder); box-shadow: 0 3px 0 var(--accentBorder); padding: 7px 12px; }
+.daily-card.done .daily-main { background: linear-gradient(135deg, #e6f6d4, #bfe4a0); border-color: #6aa84f; box-shadow: 0 4px 0 #4d8a36, 0 8px 14px rgba(30, 20, 5, 0.2); }
+.dc-ico .svgi { width: 34px; height: 34px; }
+.dc-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-title { font-size: 19px; font-weight: bold; line-height: 1.15; }
+.dc-sub { display: flex; flex-direction: column; font-size: 13px; line-height: 1.25; opacity: 0.88; }
+.dc-fire { display: inline-flex; align-items: center; gap: 4px; font-weight: bold; color: #b5430a; }
+.dc-fire .svgi { width: 15px; height: 15px; fill: #ff8a1f; stroke: #c4560a; }
+.dc-share {
+  flex: 0 0 56px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font: inherit; cursor: pointer;
+  background: var(--orange); color: #4a2c00; border: 3px solid var(--orangeEdge); box-shadow: 0 4px 0 var(--orangeEdge);
+}
+.dc-share.hidden { display: none; }
+.dc-share .svgi { width: 26px; height: 26px; }
+.dc-share:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orangeEdge); }
+.menu-btns.novice .dc-title { font-size: 16px; }
+@media (max-height: 700px) {
+  .daily-main { padding: 6px 12px; } .dc-ico .svgi { width: 28px; height: 28px; } .dc-title { font-size: 17px; } .dc-sub { font-size: 12px; }
+  .menu-btns > .daily-card { margin-bottom: 8px; }
+}
+@media (min-width: 900px) { .dc-title { font-size: 24px; } .dc-sub { font-size: 16px; } .daily-main { padding: 14px 18px; } .dc-share { flex-basis: 72px; } }
+
+/* лента сгибов: квадраты (не эмодзи) */
+.ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.ribbon i { display: block; width: 12px; height: 12px; border-radius: 3px; background: #4caf50; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
+.ribbon i.u { background: #f4c430; }
+.ribbon i.s { background: #ffb400; border-radius: 50%; margin-left: 2px; box-shadow: 0 0 0 2px #fff3b0; }
+.ribbon b { font-size: 11px; margin: 0 2px; }
+.ribbon.small { margin-top: 3px; }
+.ribbon.small.hidden { display: none; }
+.ribbon.big { justify-content: center; gap: 6px; margin: 8px auto 10px; max-width: 100%; }
+.ribbon.big i { width: 26px; height: 26px; border-radius: 6px; }
+.ribbon.big b { font-size: 16px; }
+@media (max-width: 380px) { .ribbon.big { gap: 4px; } .ribbon.big i { width: 22px; height: 22px; } }
+
+#winDaily.hidden { display: none; }
+.wd-n { font-size: 20px; font-weight: bold; }
+.wd-prev-lbl { font-size: 12px; opacity: 0.7; text-align: left; margin-top: 4px; }
+.wd-prev {
+  margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.7); border: 2px dashed var(--tipBorder);
+  font: 14px/1.35 'Segoe UI Emoji', 'Trebuchet MS', system-ui, sans-serif; text-align: left; white-space: pre-wrap; word-break: break-all; -webkit-user-select: text; user-select: text;
+}
+#btnWinToday.hidden, #btnWinStart.hidden, #btnPauseSkip.hidden { display: none; }
+#panelPause #btnPauseSkip { margin-top: 10px; min-height: 48px; }
+
+/* пропущенный уровень на карте */
+.level-btn.skipped { background: #eef0f4; outline: 3px dashed #8a93a6; outline-offset: -4px; }
+.level-btn .sk { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #8a93a6; color: #fff; display: flex; align-items: center; justify-content: center; }
+.level-btn .sk .svgi { width: 12px; height: 12px; stroke-width: 3; }
+#panelWin.daily-win h2 { font-size: 22px; margin-bottom: 4px; }
+
+#panelWin.daily-win .big-btn { margin-top: 8px; }
+
+/* версия 12, правка: звезда настоящей формы; отменённый сгиб - с диагональной чертой (различим без цвета) */
+.ribbon i.u { background: linear-gradient(135deg, #f4c430 0 40%, #7a5200 40% 60%, #f4c430 60% 100%); }
+.ribbon i.s {
+  width: 18px; height: 18px; border-radius: 0; margin-left: 2px; background: #ffb400; box-shadow: none;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.ribbon.small i.s { width: 16px; height: 16px; }
+.ribbon.big i.s { width: 36px; height: 36px; }
+@media (max-width: 380px) { .ribbon.big i.s { width: 30px; height: 30px; } }
+.wd-line { font-size: 16px; font-weight: bold; margin: 2px 0 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
+#winTomorrow { margin: 8px 0 4px; font-size: 14px; opacity: 0.85; }
+#winTomorrow.hidden { display: none; }
+
+/* правки после критика: окно победы дня, пробный сгиб */
+#panelWin.daily-win { max-height: none; overflow: visible; }
+#panelWin.daily-win.no-hero { max-height: 96vh; overflow-y: auto; padding-top: 14px; }
+.wd-n { font-size: 14px; font-weight: bold; opacity: 0.8; margin: -4px 0 6px; }
+.wd-streak { margin: 2px 0 6px; font-size: 15px; font-weight: bold; display: flex; justify-content: center; }
+.wd-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 13px; margin: 2px 0 4px; }
+.wd-legend .lg { display: inline-flex; align-items: center; gap: 4px; }
+.wd-legend .ribbon { display: inline-flex; gap: 0; }
+.wd-legend .ribbon i { width: 12px; height: 12px; }
+#panelWin .big-btn.hidden { display: none; }
+#trialRow { flex: 0 0 auto; display: flex; justify-content: center; padding: 0 12px 4px; }
+#trialRow.hidden { display: none; }
+.dc-outfit { width: 30px; height: 30px; vertical-align: middle; margin-right: 6px; }
+body.win-open #trialRow { display: none; }
